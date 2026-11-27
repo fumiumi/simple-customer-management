@@ -1,0 +1,92 @@
+package com.example.customermanagement;
+
+import com.example.customermanagement.model.CustomerStatusName;
+import com.example.customermanagement.model.ProcessedCustomer;
+import com.example.customermanagement.repository.CustomerStatusNameRepository;
+import com.example.customermanagement.repository.ProcessedCustomerRepository;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+
+@Component
+public class DataInitializer implements CommandLineRunner {
+
+    private final CustomerStatusNameRepository statusNameRepository;
+    private final ProcessedCustomerRepository customerRepository;
+    private final JdbcTemplate jdbcTemplate;
+
+    public DataInitializer(
+            CustomerStatusNameRepository statusNameRepository,
+            ProcessedCustomerRepository customerRepository,
+            JdbcTemplate jdbcTemplate) {
+        this.statusNameRepository = statusNameRepository;
+        this.customerRepository   = customerRepository;
+        this.jdbcTemplate         = jdbcTemplate;
+    }
+
+    @Override
+    public void run(String... args) {
+        dropStaleCustomerIdColumn();
+        initializeStatusNames();
+        initializeCustomers();
+    }
+
+    private void dropStaleCustomerIdColumn() {
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM information_schema.columns WHERE table_name = 'processed_customers' AND column_name = 'customer_id'",
+                Integer.class);
+        if (count != null && count > 0) {
+            jdbcTemplate.execute("ALTER TABLE processed_customers DROP COLUMN customer_id");
+        }
+    }
+
+    private void initializeStatusNames() {
+        if (statusNameRepository.count() == 0) {
+            List<CustomerStatusName> defaultStatuses = List.of(
+                    new CustomerStatusName("ST01", "新規"),
+                    new CustomerStatusName("ST02", "アクティブ"),
+                    new CustomerStatusName("ST03", "非アクティブ"),
+                    new CustomerStatusName("ST04", "退会")
+            );
+            statusNameRepository.saveAll(defaultStatuses);
+        }
+    }
+
+    private void initializeCustomers() {
+        if (customerRepository.count() > 0) {
+            return;
+        }
+        List<ProcessedCustomer> samples = List.of(
+                customer("山田 太郎",     "taro.yamada@example.com",       "090-1234-5678", "ST02", "アクティブ"),
+                customer("佐藤 美咲",     "misaki.sato@example.com",       "080-2345-6789", "ST01", "新規"),
+                customer("鈴木 一郎",     "ichiro.suzuki@example.com",     "070-3456-7890", "ST02", "アクティブ"),
+                customer("高橋 絢子",     "ayako.takahashi@example.com",   "090-4567-8901", "ST03", "非アクティブ"),
+                customer("田中 健太",     "kenta.tanaka@example.com",      "080-5678-9012", "ST04", "退会"),
+                customer("伊藤 由美",     "yumi.ito@example.com",          "070-6789-0123", "ST02", "アクティブ"),
+                customer("渡辺 浩二",     "koji.watanabe@example.com",     "090-7890-1234", "ST01", "新規"),
+                customer("山本 さくら",   "sakura.yamamoto@example.com",   "080-8901-2345", "ST02", "アクティブ"),
+                customer("中村 大輔",     "daisuke.nakamura@example.com",  "070-9012-3456", "ST03", "非アクティブ"),
+                customer("小林 花子",     "hanako.kobayashi@example.com",  "090-0123-4567", "ST02", "アクティブ"),
+                customer("加藤 誠",       "makoto.kato@example.com",       "080-1234-5670", "ST04", "退会"),
+                customer("吉田 恵",       "megumi.yoshida@example.com",    "070-2345-6781", "ST01", "新規"),
+                customer("山口 拓也",     "takuya.yamaguchi@example.com",  "090-3456-7892", "ST02", "アクティブ"),
+                customer("松本 千春",     "chiharu.matsumoto@example.com", "080-4567-8903", "ST03", "非アクティブ"),
+                customer("井上 雄太",     "yuta.inoue@example.com",        "070-5678-9014", "ST02", "アクティブ")
+        );
+        customerRepository.saveAll(samples);
+    }
+
+    private static ProcessedCustomer customer(
+            String name, String email, String phone,
+            String statusCode, String statusName) {
+        ProcessedCustomer c = new ProcessedCustomer();
+        c.setName(name);
+        c.setEmail(email);
+        c.setPhone(phone);
+        c.setStatusCode(statusCode);
+        c.setStatusName(statusName);
+        return c;
+    }
+}

@@ -1,0 +1,282 @@
+.container {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 2rem;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #1f2937;
+}
+
+header {
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+
+h1 {
+  margin-bottom: 0.5rem;
+  font-size: 2rem;
+  color: #111827;
+}
+
+.panel {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  margin-bottom: 1.5rem;
+  padding: 1.5rem;
+}
+
+.panel-header {
+  margin-bottom: 1rem;
+}
+
+.customer-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.customer-form label {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+
+.customer-form input,
+.customer-form select {
+  padding: 0.9rem 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  font-size: 1rem;
+  width: 100%;
+  box-sizing: border-box;
+  background-color: #ffffff;
+  color: #1f2937;
+}
+
+.customer-form span {
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.form-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+
+button {
+  padding: 0.9rem 1.3rem;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+/* ==========================
+   Primary
+   登録・保存・検索・編集
+========================== */
+
+button.primary {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+button.primary:hover {
+  background-color: #1d4ed8;
+}
+
+/* ==========================
+   Secondary
+   クリア・キャンセル・戻る
+========================== */
+
+button.secondary {
+  background-color: #f9fafb;
+  color: #111827;
+  border: 1px solid #d1d5db;
+}
+
+button.secondary:hover {
+  background-color: #f3f4f6;
+}
+
+/* ==========================
+   Danger
+   削除
+========================== */
+
+button.danger {
+  background-color: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #dc2626;
+}
+
+button.danger:hover {
+  background-color: #fee2e2;
+  border-color: #b91c1c;
+  color: #991b1b;
+}
+
+/* ==========================
+   Navigation
+   前へ・次へ
+========================== */
+
+button.navigation {
+  background-color: #ffffff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+}
+
+button.navigation:hover:not(:disabled) {
+  background-color: #f3f4f6;
+}
+
+button.navigation:disabled {
+  background-color: #f9fafb;
+  color: #9ca3af;
+  border: 1px solid #e5e7eb;
+  cursor: not-allowed;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+}
+
+thead th {
+  text-align: left;
+  padding: 0.9rem 0.75rem;
+  border-bottom: 2px solid #e5e7eb;
+  color: #111827;
+}
+
+tbody td {
+  padding: 0.9rem 0.75rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.message {
+  margin-top: 1rem;
+  padding: 0.95rem 1rem;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.message.success {
+  background-color: #ecfdf5;
+  color: #166534;
+}
+
+.message.error {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+footer {
+  font-size: 0.95rem;
+  color: #6b7280;
+  text-align: center;
+}
+
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+  background: #f5f7fb;
+  color: #1f2937;
+}
+
+.sidebar {
+  width: 240px;
+  background: #1f2937;
+  color: white;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar h2 {
+  margin-top: 0;
+  margin-bottom: 24px;
+}
+
+.menu {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: white;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu:hover {
+  background: #374151;
+}
+
+.menu.active {
+  background: #2563eb;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  font-size: 14px;
+}
+
+.sidebar-footer button {
+  margin-top: 12px;
+  width: 100%;
+}
+
+.main-content {
+  flex: 1;
+  padding: 32px;
+  overflow: auto;
+}
+
+.pagination {
+  margin-top: 16px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.pagination button {
+  min-width: 80px;
+}
+/* 入力欄が横いっぱいに広がりすぎる問題の修正 */
+input,
+select,
+textarea {
+  width: 500px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.form-section,
+.search-section,
+.condition-section,
+.card,
+.panel {
+  overflow: hidden;
+}
+
+@media (max-width: 768px) {
+  input,
+  select,
+  textarea {
+    width: 100%;
+  }
+}
