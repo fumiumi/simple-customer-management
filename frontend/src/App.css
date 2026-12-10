@@ -65,7 +65,11 @@ h1 {
   margin-top: 0.5rem;
 }
 
-button {
+/* HACK: スタイルの教護を避けるための処置 */
+button.primary,
+button.secondary,
+button.danger,
+button.navigation {
   padding: 0.9rem 1.3rem;
   border-radius: 10px;
   border: none;
