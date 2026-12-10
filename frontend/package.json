@@ -8,6 +8,16 @@
     "build": "vite build",
     "preview": "vite preview"
   },
+  "engines": {
+    "node": "^22.24.0 || ^24.24.0 || ^26.15.0"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^22.24.0 || ^24.24.0 || ^26.15.0",
+      "onFail": "warn"
+    }
+  },
   "dependencies": {
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
