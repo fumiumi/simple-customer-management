@@ -1,7 +1,28 @@
 import { useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import Card from '@mui/material/Card'
+import CardContent from '@mui/material/CardContent'
+import Chip from '@mui/material/Chip'
 
 const DASHBOARD_URL = `${API_BASE_URL}/dashboard`
+
+/* NOTICE: 他ファイルでも再利用する場合、components/StatCard.jsx に移動すること */
+function StatCard({ label, value }) {
+  return (
+    <Card variant="outlined">
+      <CardContent>
+        <Typography variant="body2" color="text.secondary">
+          {label}
+        </Typography>
+        <Typography variant="h4" component="p">
+          {value}
+        </Typography>
+      </CardContent>
+    </Card>
+  )
+}
 
 function DashboardPage({ onUnauthorized, loginUser }) {
 
@@ -33,34 +54,42 @@ function DashboardPage({ onUnauthorized, loginUser }) {
 
   return (
     <>
-      <header>
-        <h1>ダッシュボード</h1>
-      </header>
-
-      <div className="dashboard">
-
-        <div className="card">
-          <h3>顧客数</h3>
-          <p>{stats.customerCount}</p>
-        </div>
-
-        <div className="card">
-          <h3>ユーザー数</h3>
-          <p>{stats.userCount}</p>
-        </div>
-
-        <div className="card">
-          <h3>ステータス数</h3>
-          <p>{stats.statusCount}</p>
-        </div>
-
-        <div className="card">
-          <h3>ログインユーザー</h3>
-          <p>{loginUser?.name}</p>
-          <p>{loginUser?.role}</p>
-        </div>
-
-      </div>
+      <Box>
+        <Typography variant="h5" component="h1">
+          ダッシュボード
+        </Typography>
+      </Box>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: {
+            xs: '1fr',
+            sm: 'repeat(2, minmax(0, 1fr))',
+            lg: 'repeat(3, minmax(0, 1fr))',
+          },
+          gap: 2,
+          mt: 2,
+        }}
+      >
+        <StatCard label="顧客数" value={stats.customerCount} />
+        <StatCard label="ユーザー数" value={stats.userCount} />
+        <StatCard label="ステータス数" value={stats.statusCount} />
+      </Box>
+      <Box sx={{ mt: 2 }}>
+        <Card variant="outlined">
+          <CardContent>
+            <Typography variant="h6" component="h2">
+              ログインユーザー
+            </Typography>
+            <Typography component="p">
+              {loginUser?.name}
+            </Typography>
+            <Typography variant="caption" component="span">
+              {loginUser?.role}
+            </Typography>
+          </CardContent>
+        </Card>
+      </Box>
     </>
   )
 }
