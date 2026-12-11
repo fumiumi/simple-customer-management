@@ -1,5 +1,21 @@
 import { useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config'
+import Typography from '@mui/material/Typography'
+import Paper from '@mui/material/Paper'
+import Stack from '@mui/material/Stack'
+import Box from '@mui/material/Box'
+import TextField from '@mui/material/TextField'
+import MenuItem from '@mui/material/MenuItem'
+import Button from '@mui/material/Button'
+import Alert from '@mui/material/Alert'
+import TableContainer from '@mui/material/TableContainer'
+import Table from '@mui/material/Table'
+import TableHead from '@mui/material/TableHead'
+import TableBody from '@mui/material/TableBody'
+import TableRow from '@mui/material/TableRow'
+import TableCell from '@mui/material/TableCell'
+import Chip from '@mui/material/Chip'
+import CircularProgress from '@mui/material/CircularProgress'
 
 const USER_URL = `${API_BASE_URL}/users`
 
@@ -12,6 +28,7 @@ function UserPage({ onUnauthorized }) {
     password: '',
     role: 'USER',
   })
+  /*editing: 新規登録か編集かのトグル */
   const [editingId, setEditingId] = useState(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -187,136 +204,209 @@ function UserPage({ onUnauthorized }) {
   }
 
   return (
-    <>
-      <header>
-        <h1>ユーザー管理</h1>
-      </header>
+    <Stack spacing={2}>
+      <Typography variant="h5" component="h1">
+        ユーザー管理
+      </Typography>
 
-      <section className="panel">
-        <div className="panel-header">
-          <h2>{editingId ? 'ユーザー情報を編集' : 'ユーザー登録'}</h2>
-        </div>
+      {message && (
+        <Alert severity="success">{message}</Alert>
+      )}
 
-        <form className="customer-form" onSubmit={handleSubmit}>
-          <label>
-            ID<span>（必須）</span>
-            <input
-              type="text"
-              value={form.id}
-              disabled={editingId !== null}
-              onChange={(e) => setForm({ ...form, id: e.target.value })}
-              placeholder="ログインIDを入力してください"
-            />
-          </label>
+      {error && (
+        <Alert severity="error">{error}</Alert>
+      )}
 
-          <label>
-            名前<span>（必須）</span>
-            <input
-              type="text"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="名前を入力してください"
-            />
-          </label>
-
-          <label>
-            メール<span>（必須）</span>
-            <input
-              type="email"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              placeholder="メールアドレスを入力してください"
-            />
-          </label>
-
-          <label>
-            ロール<span>（必須）</span>
-            <select
-              value={form.role}
-              onChange={(e) => setForm({ ...form, role: e.target.value })}
-            >
-              <option value="USER">USER</option>
-              <option value="ADMIN">ADMIN</option>
-            </select>
-          </label>
-
-          <label>
-            パスワード{editingId ? '（変更する場合のみ）' : '（必須）'}
-            <input
-              type="password"
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-              placeholder="パスワードを入力してください"
-            />
-          </label>
-
-          <div className="form-actions">
-            <button type="submit" className="primary">{editingId ? '更新' : '登録'}</button>
+      <Paper variant="outlined" sx={{ p: 2 }}>
+        <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
+          {editingId ? 'ユーザー情報を編集' : 'ユーザー登録'}
+        </Typography>
+        <Box
+          component="form"
+          onSubmit={handleSubmit}
+          sx={{
+            display: 'grid',
+            gap: 2,
+            gridTemplateColumns: {
+              xs: '1fr',
+              sm: 'repeat(2, minmax(0, 1fr))',
+              lg: 'repeat(3, minmax(0, 1fr))',
+            },
+          }}
+        >
+          <TextField
+            label="ID"
+            required
+            size="small"
+            fullWidth
+            value={form.id}
+            disabled={editingId !== null}
+            onChange={(e) =>
+              setForm({ ...form, id: e.target.value })
+            }
+            placeholder="ログインIDを入力してください"
+          />
+          <TextField
+            label="名前"
+            required
+            size="small"
+            fullWidth
+            value={form.name}
+            onChange={(e) =>
+              setForm({ ...form, name: e.target.value })
+            }
+            placeholder="名前を入力してください"
+          />
+          <TextField
+            label="メール"
+            type="email"
+            required
+            size="small"
+            fullWidth
+            value={form.email}
+            onChange={(e) =>
+              setForm({ ...form, email: e.target.value })
+            }
+            placeholder="メールアドレスを入力してください"
+          />
+          <TextField
+            select
+            label="ロール"
+            required
+            size="small"
+            fullWidth
+            value={form.role}
+            onChange={(e) =>
+              setForm({ ...form, role: e.target.value })
+            }
+          >
+            <MenuItem value="USER">USER</MenuItem>
+            <MenuItem value="ADMIN">ADMIN</MenuItem>
+          </TextField>
+          <TextField
+            label="パスワード"
+            type="password"
+            required={editingId === null}
+            size="small"
+            fullWidth
+            value={form.password}
+            onChange={(e) =>
+              setForm({ ...form, password: e.target.value })
+            }
+            placeholder="パスワードを入力してください"
+            helperText={
+              editingId !== null
+                ? '変更する場合のみ入力してください'
+                : undefined
+            }
+          />
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{
+              gridColumn: '1 / -1',
+              '& > .MuiButton-root': {
+                minWidth: 100,
+              },
+              mt: 2,
+            }}
+          >
+            <Button type="submit" variant="contained">
+              {editingId ? '更新' : '登録'}
+            </Button>
 
             {editingId && (
-              <button type="button" className="secondary" onClick={resetForm}>
+              <Button
+                type="button"
+                variant="outlined"
+                onClick={resetForm}
+              >
                 キャンセル
-              </button>
+              </Button>
             )}
-          </div>
-        </form>
+          </Stack>
+        </Box>
+      </Paper>
 
-        {message && <div className="message success">{message}</div>}
-        {error && <div className="message error">{error}</div>}
-      </section>
-
-      <section className="panel">
-        <div className="panel-header">
-          <h2>ユーザー一覧</h2>
-        </div>
+      <Paper variant="outlined" sx={{ p: 2 }}>
+        <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
+          ユーザー一覧
+        </Typography>
 
         {loading ? (
-          <p>読み込み中...</p>
+          <Stack
+            alignItems="center"
+            spacing={1}
+            sx={{ py: 4 }}
+          >
+            <CircularProgress size={28} />
+            <Typography variant="body2" color="text.secondary">
+              読み込み中...
+            </Typography>
+          </Stack>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>名前</th>
-                <th>メール</th>
-                <th>ロール</th>
-                <th>操作</th>
-              </tr>
-            </thead>
+          <TableContainer>
+            <Table size="small" sx={{ minWidth: 640 }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>ID</TableCell>
+                  <TableCell>名前</TableCell>
+                  <TableCell>メール</TableCell>
+                  <TableCell>ロール</TableCell>
+                  <TableCell>操作</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {users.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5}>
+                      ユーザーが存在しません
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  users.map((user) => (
+                    <TableRow key={user.id}>
+                      <TableCell>{user.id}</TableCell>
+                      <TableCell>{user.name}</TableCell>
+                      <TableCell>{user.email}</TableCell>
+                      <TableCell>
+                        <Chip
+                          label={user.role ?? '-'}
+                          color={
+                            user.role === 'ADMIN'
+                              ? 'primary'
+                              : 'default'
+                          }
+                          size="small"
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Stack direction="row" spacing={1}>
+                          <Button
+                            size="small"
+                            onClick={() => handleEdit(user)}
+                          >
+                            編集
+                          </Button>
 
-            <tbody>
-              {users.length === 0 ? (
-                <tr>
-                  <td colSpan="5">ユーザーが存在しません</td>
-                </tr>
-              ) : (
-                users.map((user) => (
-                  <tr key={user.id}>
-                    <td>{user.id}</td>
-                    <td>{user.name}</td>
-                    <td>{user.email}</td>
-                    <td>{user.role ?? '-'}</td>
-                    <td className="actions">
-                      <button type="button" className="primary" onClick={() => handleEdit(user)}>
-                        編集
-                      </button>
-
-                      <button
-                        type="button"
-                        className="danger"
-                        onClick={() => handleDelete(user.id)}
-                      >
-                        削除
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                          <Button
+                            size="small"
+                            color="error"
+                            onClick={() => handleDelete(user.id)}
+                          >
+                            削除
+                          </Button>
+                        </Stack>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
         )}
-      </section>
-    </>
+      </Paper>
+    </Stack>
   )
 }
 
