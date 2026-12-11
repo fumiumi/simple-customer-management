@@ -1,13 +1,17 @@
 package com.example.customermanagement;
 
+import com.example.customermanagement.model.AuditLog;
 import com.example.customermanagement.model.CustomerStatusName;
 import com.example.customermanagement.model.ProcessedCustomer;
+import com.example.customermanagement.repository.AuditLogRepository;
 import com.example.customermanagement.repository.CustomerStatusNameRepository;
 import com.example.customermanagement.repository.ProcessedCustomerRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Component
@@ -15,15 +19,18 @@ public class DataInitializer implements CommandLineRunner {
 
     private final CustomerStatusNameRepository statusNameRepository;
     private final ProcessedCustomerRepository customerRepository;
+    private final AuditLogRepository auditLogRepository;
     private final JdbcTemplate jdbcTemplate;
 
     public DataInitializer(
             CustomerStatusNameRepository statusNameRepository,
             ProcessedCustomerRepository customerRepository,
+            AuditLogRepository auditLogRepository,
             JdbcTemplate jdbcTemplate) {
         this.statusNameRepository = statusNameRepository;
-        this.customerRepository   = customerRepository;
-        this.jdbcTemplate         = jdbcTemplate;
+        this.customerRepository = customerRepository;
+        this.auditLogRepository = auditLogRepository;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Override
@@ -31,6 +38,7 @@ public class DataInitializer implements CommandLineRunner {
         dropStaleCustomerIdColumn();
         initializeStatusNames();
         initializeCustomers();
+        initializeAuditLogs();
     }
 
     private void dropStaleCustomerIdColumn() {
@@ -48,8 +56,7 @@ public class DataInitializer implements CommandLineRunner {
                     new CustomerStatusName("ST01", "新規"),
                     new CustomerStatusName("ST02", "アクティブ"),
                     new CustomerStatusName("ST03", "非アクティブ"),
-                    new CustomerStatusName("ST04", "退会")
-            );
+                    new CustomerStatusName("ST04", "退会"));
             statusNameRepository.saveAll(defaultStatuses);
         }
     }
@@ -59,23 +66,57 @@ public class DataInitializer implements CommandLineRunner {
             return;
         }
         List<ProcessedCustomer> samples = List.of(
-                customer("山田 太郎",     "taro.yamada@example.com",       "090-1234-5678", "ST02", "アクティブ"),
-                customer("佐藤 美咲",     "misaki.sato@example.com",       "080-2345-6789", "ST01", "新規"),
-                customer("鈴木 一郎",     "ichiro.suzuki@example.com",     "070-3456-7890", "ST02", "アクティブ"),
-                customer("高橋 絢子",     "ayako.takahashi@example.com",   "090-4567-8901", "ST03", "非アクティブ"),
-                customer("田中 健太",     "kenta.tanaka@example.com",      "080-5678-9012", "ST04", "退会"),
-                customer("伊藤 由美",     "yumi.ito@example.com",          "070-6789-0123", "ST02", "アクティブ"),
-                customer("渡辺 浩二",     "koji.watanabe@example.com",     "090-7890-1234", "ST01", "新規"),
-                customer("山本 さくら",   "sakura.yamamoto@example.com",   "080-8901-2345", "ST02", "アクティブ"),
-                customer("中村 大輔",     "daisuke.nakamura@example.com",  "070-9012-3456", "ST03", "非アクティブ"),
-                customer("小林 花子",     "hanako.kobayashi@example.com",  "090-0123-4567", "ST02", "アクティブ"),
-                customer("加藤 誠",       "makoto.kato@example.com",       "080-1234-5670", "ST04", "退会"),
-                customer("吉田 恵",       "megumi.yoshida@example.com",    "070-2345-6781", "ST01", "新規"),
-                customer("山口 拓也",     "takuya.yamaguchi@example.com",  "090-3456-7892", "ST02", "アクティブ"),
-                customer("松本 千春",     "chiharu.matsumoto@example.com", "080-4567-8903", "ST03", "非アクティブ"),
-                customer("井上 雄太",     "yuta.inoue@example.com",        "070-5678-9014", "ST02", "アクティブ")
-        );
+                customer("山田 太郎", "taro.yamada@example.com", "090-1234-5678", "ST02", "アクティブ"),
+                customer("佐藤 美咲", "misaki.sato@example.com", "080-2345-6789", "ST01", "新規"),
+                customer("鈴木 一郎", "ichiro.suzuki@example.com", "070-3456-7890", "ST02", "アクティブ"),
+                customer("高橋 絢子", "ayako.takahashi@example.com", "090-4567-8901", "ST03", "非アクティブ"),
+                customer("田中 健太", "kenta.tanaka@example.com", "080-5678-9012", "ST04", "退会"),
+                customer("伊藤 由美", "yumi.ito@example.com", "070-6789-0123", "ST02", "アクティブ"),
+                customer("渡辺 浩二", "koji.watanabe@example.com", "090-7890-1234", "ST01", "新規"),
+                customer("山本 さくら", "sakura.yamamoto@example.com", "080-8901-2345", "ST02", "アクティブ"),
+                customer("中村 大輔", "daisuke.nakamura@example.com", "070-9012-3456", "ST03", "非アクティブ"),
+                customer("小林 花子", "hanako.kobayashi@example.com", "090-0123-4567", "ST02", "アクティブ"),
+                customer("加藤 誠", "makoto.kato@example.com", "080-1234-5670", "ST04", "退会"),
+                customer("吉田 恵", "megumi.yoshida@example.com", "070-2345-6781", "ST01", "新規"),
+                customer("山口 拓也", "takuya.yamaguchi@example.com", "090-3456-7892", "ST02", "アクティブ"),
+                customer("松本 千春", "chiharu.matsumoto@example.com", "080-4567-8903", "ST03", "非アクティブ"),
+                customer("井上 雄太", "yuta.inoue@example.com", "070-5678-9014", "ST02", "アクティブ"));
         customerRepository.saveAll(samples);
+    }
+
+    /**
+     * MISSION 1における監査ログUIの確認用シードデータ。
+     * TODO: 本番相当環境では投入されないように実行環境を分離する。
+     */
+    private void initializeAuditLogs() {
+        if (auditLogRepository.count() > 0) {
+            return;
+        }
+
+        List<AuditLog> samples = new ArrayList<>();
+
+        String[] operations = {
+                "顧客登録",
+                "顧客更新",
+                "顧客削除"
+        };
+
+        LocalDateTime now = LocalDateTime.now();
+
+        for (int i = 0; i < 10; i++) {
+            AuditLog log = new AuditLog();
+
+            log.setLoginId("seed-audit-user");
+            log.setUserName("テストユーザー");
+            log.setOperation(operations[i % operations.length]);
+            log.setTarget("processed_customers");
+            log.setDetail("customerId=" + (i + 1));
+            log.setCreatedAt(now.minusMinutes(i * 5L));
+
+            samples.add(log);
+        }
+
+        auditLogRepository.saveAll(samples);
     }
 
     private static ProcessedCustomer customer(
