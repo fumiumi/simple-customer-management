@@ -1,5 +1,22 @@
 import { useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config'
+import Typography from '@mui/material/Typography'
+import Alert from '@mui/material/Alert'
+import Paper from '@mui/material/Paper'
+import Box from '@mui/material/Box'
+import TextField from '@mui/material/TextField'
+import MenuItem from '@mui/material/MenuItem'
+import Stack from '@mui/material/Stack'
+import Button from '@mui/material/Button'
+import TableContainer from '@mui/material/TableContainer'
+import Table from '@mui/material/Table'
+import TableBody from '@mui/material/TableBody'
+import TableCell from '@mui/material/TableCell'
+import TableHead from '@mui/material/TableHead'
+import TableRow from '@mui/material/TableRow'
+import Chip from '@mui/material/Chip'
+import Pagination from '@mui/material/Pagination'
+import CircularProgress from '@mui/material/CircularProgress'
 
 const API_URL = `${API_BASE_URL}/customers`
 const STATUS_URL = `${API_BASE_URL}/customers/statuses`
@@ -26,6 +43,7 @@ function CustomerPage({ onUnauthorized, onCreate, onEdit, message, clearMessage 
   useEffect(() => {
     if (!message) return
 
+    /*Q: タイマーよりもクリックをトリガーにするべきではないか */
     const timer = setTimeout(() => {
       clearMessage()
     }, 3000)
@@ -169,218 +187,257 @@ function CustomerPage({ onUnauthorized, onCreate, onEdit, message, clearMessage 
   }
 
   return (
-    <>
-      <header>
-        <h1>Customer Management System</h1>
-      </header>
+    <Stack spacing={2}>
+      <Typography variant="h5" component="h1">
+        顧客管理
+      </Typography>
 
-      {message && <div className="message success">{message}</div>}
-      {error && <div className="message error">{error}</div>}
+      {message && (
+        <Alert severity="success">{message}</Alert>
+      )}
+      {error && (
+        <Alert severity="error">{error}</Alert>
+      )}
 
-      <section className="panel">
-        <div className="panel-header">
-          <h2>顧客検索</h2>
-        </div>
-
-        <form className="customer-form" onSubmit={handleSearch}>
-          <label>
-            名前
-            <input
-              value={search.name}
-              onChange={(e) => setSearch({ ...search, name: e.target.value })}
-              placeholder="名前で検索"
-            />
-          </label>
-
-          <label>
-            メール
-            <input
-              value={search.email}
-              onChange={(e) => setSearch({ ...search, email: e.target.value })}
-              placeholder="メールで検索"
-            />
-          </label>
-
-          <label>
-            ステータス
-            <select
-              value={search.statusCode}
-              onChange={(e) => setSearch({ ...search, statusCode: e.target.value })}
-            >
-              <option value="">すべて</option>
-              {statuses.map((status) => (
-                <option key={status.statusCode} value={status.statusCode}>
-                  {status.statusName}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className="form-actions">
-            <button
+      <Paper variant="outlined" sx={{ p: 2 }}>
+        <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
+          顧客検索
+        </Typography>
+        <Box
+          component="form"
+          onSubmit={handleSearch}
+          sx={{
+            display: 'grid',
+            gap: 2,
+            gridTemplateColumns: {
+              xs: '1fr',
+              sm: 'repeat(2, minmax(0, 1fr))',
+              lg: 'repeat(3, minmax(0, 1fr))',
+            },
+          }}
+        >
+          <TextField
+            label="名前"
+            size="small"
+            fullWidth
+            value={search.name}
+            onChange={(e) =>
+              setSearch({ ...search, name: e.target.value })
+            }
+          />
+          <TextField
+            label="メール"
+            size="small"
+            fullWidth
+            value={search.email}
+            onChange={(e) =>
+              setSearch({ ...search, email: e.target.value })
+            }
+          />
+          <TextField
+            select
+            label="ステータス"
+            size="small"
+            fullWidth
+            value={search.statusCode}
+            onChange={(e) =>
+              setSearch({ ...search, statusCode: e.target.value })
+            }
+            slotProps={{
+              select: {
+                displayEmpty: true,
+              },
+              inputLabel: {
+                shrink: true,
+              },
+            }}
+          >
+            <MenuItem value="">すべて</MenuItem>
+            {statuses.map((status) => (
+              <MenuItem
+                key={status.statusCode}
+                value={status.statusCode}
+              >
+                {status.statusName}
+              </MenuItem>
+            ))}
+          </TextField>
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ gridColumn: '1 / -1' }}
+          >
+            <Button
               type="submit"
-              className="primary"
+              variant="contained"
+              sx={{ minWidth: 100 }}
             >
               検索
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="secondary"
+              variant="outlined"
               onClick={handleClearSearch}
+              sx={{ minWidth: 100 }}
             >
               クリア
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <section className="panel">
-        <div className="panel-header">
-          <h2>表示条件</h2>
-        </div>
-
-        <div className="customer-form">
-          <label>
-            並び替え項目
-            <select
-              value={sort}
-              onChange={(e) => {
-                setSort(e.target.value)
-                setPage(0)
-              }}
-            >
-              <option value="id">ID</option>
-              <option value="name">名前</option>
-              <option value="email">メール</option>
-              <option value="processedAt">処理日時</option>
-              <option value="statusCode">ステータス</option>
-            </select>
-          </label>
-
-          <label>
-            並び順
-            <select
-              value={direction}
-              onChange={(e) => {
-                setDirection(e.target.value)
-                setPage(0)
-              }}
-            >
-              <option value="asc">昇順</option>
-              <option value="desc">降順</option>
-            </select>
-          </label>
-        </div>
-      </section>
-
-      <section className="panel">
-        <div className="panel-header">
-          <h2>顧客一覧</h2>
-          <button
-            type="button"
-            className="primary"
-            onClick={onCreate}
+            </Button>
+          </Stack>
+        </Box>
+      </Paper>
+      <Paper variant="outlined" sx={{ p: 2 }}>
+        <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
+          表示条件
+        </Typography>
+        <Box
+          sx={{
+            display: 'grid',
+            gap: 2,
+            gridTemplateColumns: {
+              xs: '1fr',
+              sm: 'repeat(2, minmax(0, 1fr))',
+              /* NOTE: TextFieldが引き伸ばされるのを防ぐため */
+              lg: 'repeat(3, minmax(0, 1fr))',
+            },
+          }}
+        >
+          <TextField
+            select
+            label="並び替え項目"
+            size="small"
+            fullWidth
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value)
+              setPage(0)
+            }}
           >
-            顧客登録
-          </button>
-        </div>
-
-        <div className="pagination">
-          <button
-            className="navigation"
-            disabled={page === 0}
-            onClick={() => setPage(page - 1)}
+            <MenuItem value="id">ID</MenuItem>
+            <MenuItem value="name">名前</MenuItem>
+            <MenuItem value="email">メール</MenuItem>
+            <MenuItem value="processedAt">処理日時</MenuItem>
+            <MenuItem value="statusCode">ステータス</MenuItem>
+          </TextField>
+          <TextField
+            select
+            label="並び順"
+            size="small"
+            fullWidth
+            value={direction}
+            onChange={(e) => {
+              setDirection(e.target.value)
+              setPage(0)
+            }}
           >
-            前へ
-          </button>
-
-          <span>
-            {page + 1} / {totalPages}
-          </span>
-
-          <button
-            className="navigation"
-            disabled={page + 1 >= totalPages}
-            onClick={() => setPage(page + 1)}
-          >
-            次へ
-          </button>
-        </div>
-
+            <MenuItem value="asc">昇順</MenuItem>
+            <MenuItem value="desc">降順</MenuItem>
+          </TextField>
+        </Box>
+      </Paper>
+      <Paper variant="outlined" sx={{ p: 2 }}>
+        <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
+          顧客一覧
+        </Typography>
+        <Button
+          variant="contained"
+          onClick={onCreate}
+          sx={{ minWidth: 100 }}
+        >
+          顧客登録
+        </Button>
+        <Box sx={{ mt: 2 }}>
+          {totalPages > 0 && (
+            <Pagination
+              count={totalPages}
+              /* NOTE: MUI Pagination is 1-indexed, while the API is 0-indexed. */
+              page={page + 1}
+              onChange={(_, value) => setPage(value - 1)}
+              color="primary"
+              disabled={loading}
+            />
+          )}
+        </Box>
+        {/**TODO: レスポンシブ対応、 */}
         {loading ? (
-          <p>読み込み中...</p>
+          <Stack
+            alignItems="center"
+            spacing={1}
+            sx={{ py: 4 }}
+          >
+            <CircularProgress size={28} />
+            <Typography variant="body2" color="text.secondary">
+              読み込み中...
+            </Typography>
+          </Stack>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>名前</th>
-                <th>メール</th>
-                <th>電話番号</th>
-                <th>ステータス</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {customers.length === 0 ? (
-                <tr>
-                  <td colSpan="6">顧客が存在しません</td>
-                </tr>
-              ) : (
-                customers.map((customer) => (
-                  <tr key={customer.id}>
-                    <td>{customer.id}</td>
-                    <td>{customer.name}</td>
-                    <td>{customer.email ?? '-'}</td>
-                    <td>{customer.phone ?? '-'}</td>
-                    <td>{customer.statusName ?? '-'}</td>
-                    <td className="actions">
-                      <button
-                        type="button"
-                        className="primary"
-                        onClick={() => onEdit(customer.id)}
-                      >
-                        編集
-                      </button>
-                      <button
-                        type="button"
-                        className="danger"
-                        onClick={() => handleDelete(customer.id)}
-                      >
-                        削除
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+          <TableContainer>
+            <Table size="small" sx={{ minWidth: 800 }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>ID</TableCell>
+                  <TableCell>名前</TableCell>
+                  <TableCell>メール</TableCell>
+                  <TableCell>電話番号</TableCell>
+                  <TableCell>ステータス</TableCell>
+                  <TableCell>操作</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {customers.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan="6">顧客が存在しません</TableCell>
+                  </TableRow>
+                ) : (
+                  customers.map((customer) => (
+                    <TableRow key={customer.id}>
+                      <TableCell>{customer.id}</TableCell>
+                      <TableCell>{customer.name}</TableCell>
+                      <TableCell>{customer.email ?? '-'}</TableCell>
+                      <TableCell>{customer.phone ?? '-'}</TableCell>
+                      <TableCell>
+                        <Chip
+                          label={customer.statusName ?? '-'}
+                          size="small"
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Stack direction="row" spacing={1}>
+                          <Button
+                            size="small"
+                            onClick={() => onEdit(customer.id)}
+                          >
+                            編集
+                          </Button>
+                          <Button
+                            size="small"
+                            color="error"
+                            onClick={() => handleDelete(customer.id)}
+                          >
+                            削除
+                          </Button>
+                        </Stack>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
         )}
-
-        <div className="pagination">
-          <button
-            className="navigation"
-            disabled={page === 0}
-            onClick={() => setPage(page - 1)}
-          >
-            前へ
-          </button>
-
-          <span>
-            {page + 1} / {totalPages}
-          </span>
-
-          <button
-            className="navigation"
-            disabled={page + 1 >= totalPages}
-            onClick={() => setPage(page + 1)}
-          >
-            次へ
-          </button>
-        </div>
-      </section>
-    </>
+        <Box sx={{ mt: 2 }}>
+          {totalPages > 0 && (
+            <Pagination
+              count={totalPages}
+              /* NOTE: MUI Pagination is 1-indexed, while the API is 0-indexed. */
+              page={page + 1}
+              onChange={(_, value) => setPage(value - 1)}
+              color="primary"
+              disabled={loading}
+            />
+          )}
+        </Box>
+      </Paper>
+    </Stack >
   )
 }
 

@@ -78,7 +78,7 @@ function Layout({
                         メニュー
                     </Button>
                     <Typography variant="h6" component="div">
-                        Customer Management
+                        Customer Management System
                     </Typography>
                 </ToolBar>
             </AppBar>
