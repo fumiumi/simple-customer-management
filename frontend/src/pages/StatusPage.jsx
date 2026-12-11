@@ -1,5 +1,18 @@
 import { useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config'
+import Typography from '@mui/material/Typography'
+import Paper from '@mui/material/Paper'
+import Stack from '@mui/material/Stack'
+import Box from '@mui/material/Box'
+import TextField from '@mui/material/TextField'
+import Button from '@mui/material/Button'
+import Alert from '@mui/material/Alert'
+import TableContainer from '@mui/material/TableContainer'
+import Table from '@mui/material/Table'
+import TableHead from '@mui/material/TableHead'
+import TableBody from '@mui/material/TableBody'
+import TableRow from '@mui/material/TableRow'
+import TableCell from '@mui/material/TableCell'
 
 const STATUS_URL = `${API_BASE_URL}/statuses`
 
@@ -137,88 +150,130 @@ function StatusPage({ onUnauthorized }) {
   }
 
   return (
-    <>
-      <header>
-        <h1>ステータス管理</h1>
-      </header>
-
-      <section className="panel">
-        <div className="panel-header">
-          <h2>{editingCode ? 'ステータス編集' : 'ステータス登録'}</h2>
-        </div>
-
-        <form className="customer-form" onSubmit={handleSubmit}>
-          <label>
-            ステータスコード
-            <input
-              value={form.statusCode}
-              disabled={editingCode !== null}
-              onChange={(e) => setForm({ ...form, statusCode: e.target.value })}
-              placeholder="例：ST05"
-            />
-          </label>
-
-          <label>
-            ステータス名
-            <input
-              value={form.statusName}
-              onChange={(e) => setForm({ ...form, statusName: e.target.value })}
-              placeholder="例：保留"
-            />
-          </label>
-
-          <div className="form-actions">
-            <button type="submit" className="primary">{editingCode ? '更新' : '登録'}</button>
+    <Stack spacing={2}>
+      <Typography variant="h5" component="h1">
+        ステータス管理
+      </Typography>
+      {message && (
+        <Alert severity="success">{message}</Alert>
+      )}
+      {error && (
+        <Alert severity="error">{error}</Alert>
+      )}
+      <Paper variant="outlined" sx={{ p: 2 }}>
+        <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
+          {editingCode ? 'ステータス編集' : 'ステータス登録'}
+        </Typography>
+        <Box
+          component="form"
+          onSubmit={handleSubmit}
+          sx={{
+            display: 'grid',
+            gap: 2,
+            gridTemplateColumns: {
+              xs: '1fr',
+              sm: 'repeat(2, minmax(0, 1fr))',
+              lg: 'repeat(3, minmax(0, 1fr))',
+            },
+          }}
+        >
+          <TextField
+            label="ステータスコード"
+            required
+            size="small"
+            fullWidth
+            value={form.statusCode}
+            disabled={editingCode !== null}
+            onChange={(e) =>
+              setForm({ ...form, statusCode: e.target.value })
+            }
+            placeholder="例：ST05"
+          />
+          <TextField
+            label="ステータス名"
+            required
+            size="small"
+            fullWidth
+            value={form.statusName}
+            onChange={(e) =>
+              setForm({ ...form, statusName: e.target.value })
+            }
+            placeholder="例：保留"
+          />
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{
+              gridColumn: '1 / -1',
+              '& > .MuiButton-root': {
+                minWidth: 100,
+              },
+              mt: 2,
+            }}
+          >
+            <Button type="submit" variant="contained">
+              {editingCode ? '更新' : '登録'}
+            </Button>
 
             {editingCode && (
-              <button type="button" className="secondary" onClick={resetForm}>
+              <Button
+                type="button"
+                variant="outlined"
+                onClick={resetForm}
+              >
                 キャンセル
-              </button>
+              </Button>
             )}
-          </div>
-        </form>
+          </Stack>
+        </Box>
+      </Paper>
+      <Paper variant="outlined" sx={{ p: 2 }}>
+        <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
+          ステータス一覧
+        </Typography>
+        <TableContainer>
+          {/* NOTE: minWidthは暫定値 */}
+          <Table size="small" sx={{ minWidth: 480 }}>
+            <TableHead>
+              <TableRow>
+                <TableCell>ステータスコード</TableCell>
+                <TableCell>ステータス名</TableCell>
+                <TableCell>操作</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {statuses.map((status) => (
+                <TableRow key={status.statusCode}>
+                  <TableCell>{status.statusCode}</TableCell>
+                  <TableCell>{status.statusName}</TableCell>
 
-        {message && <div className="message success">{message}</div>}
-        {error && <div className="message error">{error}</div>}
-      </section>
+                  <TableCell>
+                    <Stack direction="row" spacing={1}>
+                      <Button
+                        size="small"
+                        onClick={() => handleEdit(status)}
+                      >
+                        編集
+                      </Button>
 
-      <section className="panel">
-        <div className="panel-header">
-          <h2>ステータス一覧</h2>
-        </div>
-
-        <table>
-          <thead>
-            <tr>
-              <th>ステータスコード</th>
-              <th>ステータス名</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {statuses.map((status) => (
-              <tr key={status.statusCode}>
-                <td>{status.statusCode}</td>
-                <td>{status.statusName}</td>
-                <td className="actions">
-                  <button type="button" className="primary" onClick={() => handleEdit(status)}>
-                    編集
-                  </button>
-                  <button
-                    type="button"
-                    className="danger"
-                    onClick={() => handleDelete(status.statusCode)}
-                  >
-                    削除
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-    </>
+                      <Button
+                        size="small"
+                        color="error"
+                        onClick={() =>
+                          handleDelete(status.statusCode)
+                        }
+                      >
+                        削除
+                      </Button>
+                    </Stack>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Paper>
+    </Stack>
   )
 }
 

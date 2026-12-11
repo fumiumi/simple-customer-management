@@ -208,7 +208,6 @@ function UserPage({ onUnauthorized }) {
       <Typography variant="h5" component="h1">
         ユーザー管理
       </Typography>
-
       {message && (
         <Alert severity="success">{message}</Alert>
       )}
@@ -216,7 +215,6 @@ function UserPage({ onUnauthorized }) {
       {error && (
         <Alert severity="error">{error}</Alert>
       )}
-
       <Paper variant="outlined" sx={{ p: 2 }}>
         <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
           {editingId ? 'ユーザー情報を編集' : 'ユーザー登録'}
@@ -346,6 +344,7 @@ function UserPage({ onUnauthorized }) {
           </Stack>
         ) : (
           <TableContainer>
+            {/* NOTE: minWidthは暫定値 */}
             <Table size="small" sx={{ minWidth: 640 }}>
               <TableHead>
                 <TableRow>

@@ -371,6 +371,7 @@ function CustomerPage({ onUnauthorized, onCreate, onEdit, message, clearMessage 
           </Stack>
         ) : (
           <TableContainer>
+            {/* NOTE: minWidthは暫定値 */}
             <Table size="small" sx={{ minWidth: 800 }}>
               <TableHead>
                 <TableRow>
