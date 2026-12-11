@@ -1,10 +1,26 @@
 import { useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config'
+import Typography from '@mui/material/Typography'
+import Paper from '@mui/material/Paper'
+import Stack from '@mui/material/Stack'
+import TableContainer from '@mui/material/TableContainer'
+import Table from '@mui/material/Table'
+import TableHead from '@mui/material/TableHead'
+import TableBody from '@mui/material/TableBody'
+import TableRow from '@mui/material/TableRow'
+import TableCell from '@mui/material/TableCell'
+import Chip from '@mui/material/Chip'
 
 const API_URL = `${API_BASE_URL}/audit-logs`
 
-function AuditLogPage({ onUnauthorized }) {
+/* NOTE: 2026-12-11 15:30:00のような形式に変換 */
+function formatDateTime(value) {
+  if (!value) return ''
 
+  return value.replace('T', ' ').split('.')[0]
+}
+
+function AuditLogPage({ onUnauthorized }) {
   const [logs, setLogs] = useState([])
 
   useEffect(() => {
@@ -12,7 +28,6 @@ function AuditLogPage({ onUnauthorized }) {
   }, [])
 
   async function loadLogs() {
-
     const response = await fetch(API_URL, {
       credentials: 'include'
     })
@@ -27,34 +42,48 @@ function AuditLogPage({ onUnauthorized }) {
     setLogs(data)
   }
 
+
   return (
-    <>
-      <h1>監査ログ</h1>
-
-      <table>
-        <thead>
-          <tr>
-            <th>日時</th>
-            <th>ユーザー</th>
-            <th>操作</th>
-            <th>対象</th>
-            <th>詳細</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {logs.map(log => (
-            <tr key={log.id}>
-              <td>{log.createdAt}</td>
-              <td>{log.userName}</td>
-              <td>{log.operation}</td>
-              <td>{log.target}</td>
-              <td>{log.detail}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </>
+    <Stack spacing={2}>
+      <Typography variant="h5" component="h1">
+        監査ログ
+      </Typography>
+      <Paper variant="outlined" sx={{ p: 2 }}>
+        <TableContainer>
+          {/* NOTE: minWidthは暫定値 */}
+          <Table size="small" sx={{ minWidth: 800 }}>
+            <TableHead>
+              <TableRow>
+                <TableCell>日時</TableCell>
+                <TableCell>ユーザー</TableCell>
+                <TableCell>操作</TableCell>
+                <TableCell>対象</TableCell>
+                <TableCell>詳細</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {logs.map((log) => (
+                <TableRow key={log.id}>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                    {formatDateTime(log.createdAt)}
+                  </TableCell>
+                  <TableCell>{log.userName}</TableCell>
+                  <TableCell>
+                    <Chip
+                      label={log.operation}
+                      size="small"
+                      variant="outlined"
+                    />
+                  </TableCell>
+                  <TableCell>{log.target}</TableCell>
+                  <TableCell>{log.detail}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Paper>
+    </Stack>
   )
 }
 
