@@ -12,7 +12,8 @@ import List from '@mui/material/List'
 import Divider from '@mui/material/Divider'
 import Button from '@mui/material/Button'
 import useMediaQuery from '@mui/material/useMediaQuery'
-
+import IconButton from '@mui/material/IconButton'
+import MenuIcon from '@mui/icons-material/Menu'
 
 const drawerWidth = 240
 
@@ -67,16 +68,17 @@ function Layout({
                 sx={{ m: 0, textAlign: 'left' }}
             >
                 <ToolBar>
-                    <Button
-                        color="inherit"
-                        onClick={() => setMobileOpen(true)}
-                        sx={{
-                            display: { xs: 'inline-flex', md: 'none' },
-                            mr: 2,
-                        }}
-                    >
-                        メニュー
-                    </Button>
+                    {!isDesktop && (
+                        <IconButton
+                            color="inherit"
+                            aria-label="ナビゲーションメニューを開く"
+                            edge="start"
+                            onClick={() => setMobileOpen(true)}
+                            sx={{ mr: 2 }}
+                        >
+                            <MenuIcon />
+                        </IconButton>
+                    )}
                     <Typography variant="h6" component="div">
                         Customer Management System
                     </Typography>
@@ -118,7 +120,7 @@ function Layout({
                             minHeight: '100%',
                         }}
                     >
-                        <List 
+                        <List
                             component="nav"
                             aria-label="メインメニュー"
                             sx={{ flexGrow: 1 }}
