@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import './App.css'
 import Layout from './components/Layout'
 import DashboardPage from './pages/DashboardPage'
 import CustomerPage from './pages/CustomerPage'
