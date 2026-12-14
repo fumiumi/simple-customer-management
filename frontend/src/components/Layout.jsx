@@ -16,7 +16,6 @@ import IconButton from '@mui/material/IconButton'
 import MenuIcon from '@mui/icons-material/Menu'
 
 const drawerWidth = 240
-
 const menuItems = [
     { id: 'dashboard', label: 'ダッシュボード' },
     { id: 'customers', label: '顧客管理' },
