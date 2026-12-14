@@ -357,7 +357,6 @@ function CustomerPage({ onUnauthorized, onCreate, onEdit, message, clearMessage 
             />
           )}
         </Box>
-        {/**TODO: レスポンシブ対応、 */}
         {loading ? (
           <Stack
             alignItems="center"
