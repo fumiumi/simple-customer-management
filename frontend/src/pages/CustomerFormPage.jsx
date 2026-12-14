@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config'
+import Typography from '@mui/material/Typography'
+import Paper from '@mui/material/Paper'
+import Stack from '@mui/material/Stack'
+import TextField from '@mui/material/TextField'
+import MenuItem from '@mui/material/MenuItem'
+import Button from '@mui/material/Button'
+import Alert from '@mui/material/Alert'
+import LinearProgress from '@mui/material/LinearProgress'
+
 
 const API_URL = `${API_BASE_URL}/customers`
 const STATUS_URL = `${API_BASE_URL}/customers/statuses`
@@ -17,6 +26,10 @@ function CustomerFormPage({ customerId, onUnauthorized, onCompleted, onCancel })
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  const hasSelectedStatus = statuses.some(
+    (status) => status.statusCode === form.statusCode
+  )
 
   useEffect(() => {
     loadStatuses()
@@ -91,6 +104,11 @@ function CustomerFormPage({ customerId, onUnauthorized, onCompleted, onCancel })
       return
     }
 
+    if (!hasSelectedStatus) {
+      setError('有効なステータスを選択してください')
+      return
+    }
+
     setLoading(true)
 
     try {
@@ -128,87 +146,127 @@ function CustomerFormPage({ customerId, onUnauthorized, onCompleted, onCancel })
     }
   }
 
+
   return (
-    <>
-      <header>
-        <h1>Customer Management System</h1>
-      </header>
+    <Stack spacing={2}>
+      <Typography variant="h5" component="h1">
+        {isEditMode ? '顧客編集' : '顧客登録'}
+      </Typography>
+      {loading && (<LinearProgress aria-label="処理中" />)}
+      {message && (<Alert severity="success">{message}</Alert>)}
+      {error && (<Alert severity="error">{error}</Alert>)}
+      <Paper
+        variant="outlined"
+        sx={{
+          p: { xs: 2, sm: 3 },
+          width: '100%',
+          maxWidth: 640,
+          boxSizing: 'border-box',
+        }}
+      >
+        <Stack
+          component="form"
+          spacing={2}
+          onSubmit={handleSubmit}
+        >
+          <TextField
+            label="名前"
+            required
+            size="small"
+            fullWidth
+            value={form.name}
+            onChange={(e) =>
+              setForm({ ...form, name: e.target.value })
+            }
+            placeholder="名前を入力してください"
+            disabled={loading}
+          />
+          <TextField
+            label="メール"
+            type="email"
+            size="small"
+            fullWidth
+            value={form.email}
+            onChange={(e) =>
+              setForm({ ...form, email: e.target.value })
+            }
+            placeholder="メールアドレスを入力してください"
+            disabled={loading}
+          />
+          <TextField
+            label="電話番号"
+            type="tel"
+            size="small"
+            fullWidth
+            value={form.phone}
+            onChange={(e) =>
+              setForm({ ...form, phone: e.target.value })
+            }
+            placeholder="電話番号を入力してください"
+            disabled={loading}
+          />
+          <TextField
+            select
+            label="ステータス"
+            size="small"
+            fullWidth
+            value={hasSelectedStatus ? form.statusCode : ''}
+            onChange={(e) =>
+              setForm({ ...form, statusCode: e.target.value })
+            }
+            disabled={loading || statuses.length === 0}
+            slotProps={{
+              select: {
+                displayEmpty: true,
+              },
+              inputLabel: {
+                shrink: true,
+              },
+            }}
+          >
+            <MenuItem value="" disabled>
+              {statuses.length === 0
+                ? 'ステータスを取得できていません'
+                : 'ステータスを選択してください'}
+            </MenuItem>
+            {statuses.map((status) => (
+              <MenuItem
+                key={status.statusCode}
+                value={status.statusCode}
+              >
+                {status.statusName}
+              </MenuItem>
+            ))}
+          </TextField>
 
-      <section className="panel">
-        <div className="panel-header">
-          <h2>{isEditMode ? '顧客編集' : '顧客登録'}</h2>
-        </div>
-
-        {loading && <p>読み込み中...</p>}
-        {message && <div className="message success">{message}</div>}
-        {error && <div className="message error">{error}</div>}
-
-        <form className="customer-form" onSubmit={handleSubmit}>
-          <label>
-            名前<span>（必須）</span>
-            <input
-              type="text"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="名前を入力してください"
-            />
-          </label>
-
-          <label>
-            メール
-            <input
-              type="email"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              placeholder="メールアドレスを入力してください"
-            />
-          </label>
-
-          <label>
-            電話番号
-            <input
-              type="text"
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              placeholder="電話番号を入力してください"
-            />
-          </label>
-
-          <label>
-            ステータス
-            <select
-              value={form.statusCode}
-              onChange={(e) => setForm({ ...form, statusCode: e.target.value })}
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{
+              '& > .MuiButton-root': {
+                minWidth: 100,
+              },
+            }}
+          >
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={loading || !hasSelectedStatus}
             >
-              {statuses.length === 0 ? (
-                <option value="ST01">読み込み中...</option>
-              ) : (
-                statuses.map((status) => (
-                  <option key={status.statusCode} value={status.statusCode}>
-                    {status.statusName}
-                  </option>
-                ))
-              )}
-            </select>
-          </label>
-
-          <div className="form-actions">
-            <button type="submit" className="primary" disabled={loading}>
               {isEditMode ? '更新' : '登録'}
-            </button>
-
-            <button
+            </Button>
+            <Button
               type="button"
-              className="secondary"
+              variant="outlined"
               onClick={onCancel}
               disabled={loading}
             >
               戻る
-            </button>
-          </div>
-        </form>
-      </section>
-    </>
+            </Button>
+          </Stack>
+        </Stack>
+      </Paper >
+    </Stack >
   )
 }
 
