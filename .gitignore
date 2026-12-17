@@ -29,3 +29,7 @@ Thumbs.db
 # Build outputs
 frontend/dist/
 backend/target/
+
+# AI
+.claude/settings.local.json
+CLAUDE.local.md
