@@ -75,7 +75,7 @@ cd frontend && npm install && npm run dev
 cd frontend && npm run build     # ビルド確認（lint・テストは未設定）
 ```
 
-- Node.js は `^22.24.0 || ^24.24.0 || ^26.15.0`。
+- Node.js は `^22.24.0 || ^24.24.0 || ^26.15.1`。
 - `./mvnw` が実行できない場合は `chmod +x backend/mvnw`。
 - サーバーの起動・停止は私が行うことがある。起動中のプロセスを勝手に止めない。
 
