@@ -44,8 +44,10 @@ Issue本文は `https://github.com/fumiumi/simple-customer-management/issues/<�
 
 ## ブランチ運用
 
-- MISSION 2の作業ブランチは、統合ブランチ `feature/mission2` から派生させ、PRも `feature/mission2` に向ける。**`dev` には直接マージしない。**
-- 通常は `dev` から `<type>/<description>` で派生（詳細は `CONTRIBUTING.md`）。
+- git flowを採用している。作業ブランチは `dev` から派生させ、PRも `dev` に向ける。統合ブランチは作らない（ブランチからさらにブランチを派生させない）。
+- MISSIONの作業ブランチは `feature/mission<MISSION番号>-<タスク番号>` とする（例：#9 タスク2-0 → `feature/mission2-0`、#11 タスク2-2a → `feature/mission2-2a`）。
+- それ以外は `<type>/<description>`（詳細は `CONTRIBUTING.md`）。
+- MISSIONの途中で `dev` を `main` にマージしない。親Issue（MISSION 2なら #8）の完了条件を `dev` で確認してから `main` に入れる。途中の `dev` は一時的に動かなくてもよい。
 - 1 Issue = 1 Branch = 1 PR。
 - コミットメッセージ案は `<type>(<scope>): #<Issue番号> <説明>` 形式（type / scope は `CONTRIBUTING.md` 3.3）。
 
