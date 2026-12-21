@@ -2,10 +2,15 @@ package com.example.customermanagement;
 
 import com.example.customermanagement.model.AuditLog;
 import com.example.customermanagement.model.CustomerStatusName;
+import com.example.customermanagement.model.LoginUser;
 import com.example.customermanagement.model.ProcessedCustomer;
 import com.example.customermanagement.repository.AuditLogRepository;
 import com.example.customermanagement.repository.CustomerStatusNameRepository;
+import com.example.customermanagement.repository.LoginUserRepository;
 import com.example.customermanagement.repository.ProcessedCustomerRepository;
+import com.example.customermanagement.service.LoginUserService;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -14,6 +19,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Component
 public class DataInitializer implements CommandLineRunner {
 
@@ -21,16 +27,28 @@ public class DataInitializer implements CommandLineRunner {
     private final ProcessedCustomerRepository customerRepository;
     private final AuditLogRepository auditLogRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final LoginUserRepository loginUserRepository;
+    private final LoginUserService loginUserService;
+    private final String initialAdminPassword;
+    private final String initialUserPassword;
 
     public DataInitializer(
             CustomerStatusNameRepository statusNameRepository,
             ProcessedCustomerRepository customerRepository,
             AuditLogRepository auditLogRepository,
-            JdbcTemplate jdbcTemplate) {
+            JdbcTemplate jdbcTemplate,
+            LoginUserRepository loginUserRepository,
+            LoginUserService loginUserService,
+            @Value("${app.initial-user.admin-password}") String initialAdminPassword,
+            @Value("${app.initial-user.user-password}") String initialUserPassword) {
         this.statusNameRepository = statusNameRepository;
         this.customerRepository = customerRepository;
         this.auditLogRepository = auditLogRepository;
         this.jdbcTemplate = jdbcTemplate;
+        this.loginUserRepository = loginUserRepository;
+        this.loginUserService = loginUserService;
+        this.initialAdminPassword = initialAdminPassword;
+        this.initialUserPassword = initialUserPassword;
     }
 
     @Override
@@ -39,6 +57,10 @@ public class DataInitializer implements CommandLineRunner {
         initializeStatusNames();
         initializeCustomers();
         initializeAuditLogs();
+        initializeLoginUser("admin", "初期管理者", "admin@example.com", "ADMIN",
+                initialAdminPassword, "INITIAL_ADMIN_PASSWORD");
+        initializeLoginUser("user", "初期ユーザー", "user@example.com", "USER",
+                initialUserPassword, "INITIAL_USER_PASSWORD");
     }
 
     private void dropStaleCustomerIdColumn() {
@@ -117,6 +139,24 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         auditLogRepository.saveAll(samples);
+    }
+
+    /**
+     * 開発・動作確認用の初期ユーザーを作成する。同じIDのユーザーが既に存在する場合は何もしない。
+     */
+    private void initializeLoginUser(
+            String id, String name, String email, String role,
+            String password, String passwordEnvName) {
+        if (loginUserRepository.existsById(id)) {
+            return;
+        }
+        if (password.isBlank()) {
+            log.warn("環境変数 {} が未設定のため、初期ユーザー「{}」を作成しませんでした", passwordEnvName, id);
+            return;
+        }
+        // パスワードのハッシュ化は LoginUserService.create で行われる
+        loginUserService.create(new LoginUser(id, name, password, email, role));
+        log.info("初期ユーザー「{}」を作成しました", id);
     }
 
     private static ProcessedCustomer customer(
