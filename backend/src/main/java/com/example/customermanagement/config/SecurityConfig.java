@@ -41,6 +41,16 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/").permitAll()
                 .anyRequest().authenticated()
             )
+            .formLogin(form -> form
+                .loginProcessingUrl("/api/login")
+                .usernameParameter("id")
+                .successHandler((request, response, authentication) ->
+                    response.setStatus(HttpStatus.NO_CONTENT.value())
+                )
+                .failureHandler((request, response, exception) ->
+                    response.setStatus(HttpStatus.UNAUTHORIZED.value())
+                )
+            )
             .exceptionHandling(exception -> exception
                 // 未ログインでログイン必須のパスにアクセスしたら、401だけを返す
                 .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
