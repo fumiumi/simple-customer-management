@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.Collections;
 import java.util.Optional;
 
 import jakarta.servlet.RequestDispatcher;
@@ -25,7 +26,10 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -150,6 +154,25 @@ class SecurityConfigTest {
                     .andReturn();
 
             assertThat(result.getRequest().getSession(false).getId()).isNotEqualTo(idBeforeLogin);
+        }
+
+        @Test
+        @DisplayName("ログイン後のセッションに、平文のパスワードもハッシュ値も保存されていない")
+        void sessionDoesNotContainPassword() throws Exception {
+            MockHttpSession session = loginAsAdmin();
+
+            SecurityContext context = (SecurityContext) session.getAttribute(
+                    HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+            UserDetails principal = (UserDetails) context.getAuthentication().getPrincipal();
+            assertThat(principal.getUsername()).isEqualTo("admin");
+            // 平文のパスワード（ログイン時に送られたもの）
+            assertThat(context.getAuthentication().getCredentials()).isNull();
+            // DBから読んだハッシュ値
+            assertThat(principal.getPassword()).isNull();
+            // 以前の実装のように、LoginUser（ハッシュ値を含む）をセッションに入れていない
+            for (String name : Collections.list(session.getAttributeNames())) {
+                assertThat(session.getAttribute(name)).isNotInstanceOf(LoginUser.class);
+            }
         }
 
         @Test
