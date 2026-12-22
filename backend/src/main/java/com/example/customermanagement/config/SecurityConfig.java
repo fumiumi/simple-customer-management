@@ -46,7 +46,10 @@ public class SecurityConfig {
                 .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
                 // 403にするときの処理。CSRFの検証で弾いたときにも、この処理が使われる
                 .accessDeniedHandler(this::handleAccessDenied)
-            );
+            )
+            // 未ログインで弾いたリクエストをセッションに保存しない（ログイン後に元のページへ戻す仕組みは使わない）。
+            // 有効のままだと、未ログインのリクエストのたびにセッションが作られる
+            .requestCache(cache -> cache.disable());
 
         return http.build();
     }

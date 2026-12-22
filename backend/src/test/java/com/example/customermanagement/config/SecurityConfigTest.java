@@ -1,5 +1,6 @@
 package com.example.customermanagement.config;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -20,6 +21,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import com.example.customermanagement.repository.AuditLogRepository;
 import com.example.customermanagement.repository.CustomerStatusNameRepository;
@@ -66,6 +68,16 @@ class SecurityConfigTest {
             mockMvc.perform(get("/api/customers"))
                     .andExpect(status().isUnauthorized())
                     .andExpect(header().doesNotExist("WWW-Authenticate"));
+        }
+
+        @Test
+        @DisplayName("ログイン必須のAPIで401を返すとき、セッションを作らない")
+        void protectedApiDoesNotCreateSession() throws Exception {
+            MvcResult result = mockMvc.perform(get("/api/customers"))
+                    .andExpect(status().isUnauthorized())
+                    .andReturn();
+
+            assertThat(result.getRequest().getSession(false)).isNull();
         }
 
         @Test
