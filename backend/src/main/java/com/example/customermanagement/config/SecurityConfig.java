@@ -51,6 +51,12 @@ public class SecurityConfig {
                     response.setStatus(HttpStatus.UNAUTHORIZED.value())
                 )
             )
+            .logout(logout -> logout
+                .logoutUrl("/api/logout")
+                .logoutSuccessHandler((request, response, authentication) ->
+                    response.setStatus(HttpStatus.NO_CONTENT.value())
+                )
+            )
             .exceptionHandling(exception -> exception
                 // 未ログインでログイン必須のパスにアクセスしたら、401だけを返す
                 .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))

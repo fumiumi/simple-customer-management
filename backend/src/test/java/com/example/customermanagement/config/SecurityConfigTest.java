@@ -71,19 +71,29 @@ class SecurityConfigTest {
     @MockBean
     private LoginUserService loginUserService;
 
+    private static final String LOGIN_URL = "/api/login";
+    private static final String LOGOUT_URL = "/api/logout";
+    private static final String PASSWORD = "correct-password";
+
+    /** DBに admin（ADMIN）がいる状態を作る。パスワードはBCryptでハッシュ化して保存されている */
+    private void givenAdminExists() {
+        LoginUser admin = new LoginUser(
+                "admin", "管理者", passwordEncoder.encode(PASSWORD), "admin@example.com", "ADMIN");
+        given(loginUserRepository.findById("admin")).willReturn(Optional.of(admin));
+    }
+
+    /** admin でログインし、ログイン後のセッションを返す */
+    private MockHttpSession loginAsAdmin() throws Exception {
+        givenAdminExists();
+        MvcResult login = mockMvc.perform(formLogin(LOGIN_URL).userParameter("id").user("admin").password(PASSWORD))
+                .andExpect(status().isNoContent())
+                .andReturn();
+        return (MockHttpSession) login.getRequest().getSession(false);
+    }
+
     @Nested
     @DisplayName("ログイン")
     class Login {
-
-        private static final String LOGIN_URL = "/api/login";
-        private static final String PASSWORD = "correct-password";
-
-        /** DBに admin（ADMIN）がいる状態を作る。パスワードはBCryptでハッシュ化して保存されている */
-        private void givenAdminExists() {
-            LoginUser admin = new LoginUser(
-                    "admin", "管理者", passwordEncoder.encode(PASSWORD), "admin@example.com", "ADMIN");
-            given(loginUserRepository.findById("admin")).willReturn(Optional.of(admin));
-        }
 
         @Test
         @DisplayName("正しいIDとパスワードなら204で、ログイン状態になる")
@@ -145,13 +155,68 @@ class SecurityConfigTest {
         @Test
         @DisplayName("ログイン後は、同じセッションで顧客APIのGETが200")
         void protectedApiReturns200AfterLogin() throws Exception {
-            givenAdminExists();
+            MockHttpSession session = loginAsAdmin();
 
-            MvcResult login = mockMvc.perform(formLogin(LOGIN_URL).userParameter("id").user("admin").password(PASSWORD))
+            mockMvc.perform(get("/api/customers").session(session))
+                    .andExpect(status().isOk());
+        }
+    }
+
+    @Nested
+    @DisplayName("ログアウト")
+    class Logout {
+
+        @Test
+        @DisplayName("ログイン中に有効なトークン付きでPOSTすると204で、セッションが破棄される")
+        void logoutSucceeds() throws Exception {
+            MockHttpSession session = loginAsAdmin();
+
+            mockMvc.perform(post(LOGOUT_URL).session(session).with(csrf().asHeader()))
                     .andExpect(status().isNoContent())
-                    .andReturn();
-            MockHttpSession session = (MockHttpSession) login.getRequest().getSession(false);
+                    .andExpect(unauthenticated());
 
+            assertThat(session.isInvalid()).isTrue();
+        }
+
+        @Test
+        @DisplayName("ログアウト後は、同じセッションで顧客APIのGETが401")
+        void protectedApiReturns401AfterLogout() throws Exception {
+            MockHttpSession session = loginAsAdmin();
+            mockMvc.perform(post(LOGOUT_URL).session(session).with(csrf().asHeader()))
+                    .andExpect(status().isNoContent());
+
+            mockMvc.perform(get("/api/customers").session(session))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        @DisplayName("トークンなしのログアウトは403（CSRF_INVALID）で、ログインしたまま")
+        void logoutWithoutTokenReturns403() throws Exception {
+            MockHttpSession session = loginAsAdmin();
+
+            mockMvc.perform(post(LOGOUT_URL).session(session))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("CSRF_INVALID"));
+
+            mockMvc.perform(get("/api/customers").session(session))
+                    .andExpect(status().isOk());
+        }
+
+        @Test
+        @DisplayName("未ログインでも、有効なトークン付きなら204（結果はどちらもログアウト済み）")
+        void anonymousLogoutReturns204() throws Exception {
+            mockMvc.perform(post(LOGOUT_URL).with(csrf().asHeader()))
+                    .andExpect(status().isNoContent());
+        }
+
+        @Test
+        @DisplayName("GETではログアウトしない（ログアウトはPOSTだけ）")
+        void getDoesNotLogout() throws Exception {
+            MockHttpSession session = loginAsAdmin();
+
+            mockMvc.perform(get(LOGOUT_URL).session(session));
+
+            assertThat(session.isInvalid()).isFalse();
             mockMvc.perform(get("/api/customers").session(session))
                     .andExpect(status().isOk());
         }
