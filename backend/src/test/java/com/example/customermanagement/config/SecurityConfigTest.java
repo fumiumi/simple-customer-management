@@ -2,13 +2,18 @@ package com.example.customermanagement.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.Optional;
 
 import jakarta.servlet.RequestDispatcher;
 
@@ -19,29 +24,37 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import com.example.customermanagement.model.LoginUser;
 import com.example.customermanagement.repository.AuditLogRepository;
 import com.example.customermanagement.repository.CustomerStatusNameRepository;
 import com.example.customermanagement.repository.LoginUserRepository;
 import com.example.customermanagement.repository.ProcessedCustomerRepository;
 import com.example.customermanagement.service.AuditLogService;
 import com.example.customermanagement.service.CustomerStatusNameService;
+import com.example.customermanagement.service.LoginUserDetailsService;
 import com.example.customermanagement.service.LoginUserService;
 
 /**
- * SecurityFilterChain の設定（認証の要否・未ログイン時の応答・CSRF）のテスト。
+ * SecurityFilterChain の設定（認証の要否・未ログイン時の応答・CSRF・ログイン）のテスト。
  * Web層だけを起動し、DBを使うクラスはモックに差し替える。
  * コントローラーを追加して依存クラスが増えたら、ここに @MockBean を追加する。
+ * ログインは本物の LoginUserDetailsService と BCrypt で照合し、リポジトリだけをモックにする。
  */
 @WebMvcTest
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, LoginUserDetailsService.class})
 class SecurityConfigTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @MockBean
     private ProcessedCustomerRepository customerRepository;
@@ -57,6 +70,92 @@ class SecurityConfigTest {
     private CustomerStatusNameService customerStatusNameService;
     @MockBean
     private LoginUserService loginUserService;
+
+    @Nested
+    @DisplayName("ログイン")
+    class Login {
+
+        private static final String LOGIN_URL = "/api/login";
+        private static final String PASSWORD = "correct-password";
+
+        /** DBに admin（ADMIN）がいる状態を作る。パスワードはBCryptでハッシュ化して保存されている */
+        private void givenAdminExists() {
+            LoginUser admin = new LoginUser(
+                    "admin", "管理者", passwordEncoder.encode(PASSWORD), "admin@example.com", "ADMIN");
+            given(loginUserRepository.findById("admin")).willReturn(Optional.of(admin));
+        }
+
+        @Test
+        @DisplayName("正しいIDとパスワードなら204で、ログイン状態になる")
+        void loginSucceeds() throws Exception {
+            givenAdminExists();
+
+            mockMvc.perform(formLogin(LOGIN_URL).userParameter("id").user("admin").password(PASSWORD))
+                    .andExpect(status().isNoContent())
+                    .andExpect(authenticated().withUsername("admin").withRoles("ADMIN"));
+        }
+
+        @Test
+        @DisplayName("パスワードが誤っていれば401で、ログイン状態にならない")
+        void wrongPasswordReturns401() throws Exception {
+            givenAdminExists();
+
+            mockMvc.perform(formLogin(LOGIN_URL).userParameter("id").user("admin").password("wrong-password"))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(unauthenticated());
+        }
+
+        @Test
+        @DisplayName("存在しないIDなら401（パスワード誤りと同じ応答）")
+        void unknownIdReturns401() throws Exception {
+            mockMvc.perform(formLogin(LOGIN_URL).userParameter("id").user("nobody").password(PASSWORD))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(unauthenticated());
+        }
+
+        @Test
+        @DisplayName("CSRFトークンなしのログインは403（CSRF_INVALID）")
+        void loginWithoutTokenReturns403() throws Exception {
+            givenAdminExists();
+
+            mockMvc.perform(post(LOGIN_URL).param("id", "admin").param("password", PASSWORD))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("CSRF_INVALID"))
+                    .andExpect(unauthenticated());
+        }
+
+        @Test
+        @DisplayName("ログイン前からあったセッションは、成功時にIDが変わる（セッション固定攻撃の対策）")
+        void loginChangesSessionId() throws Exception {
+            givenAdminExists();
+            MockHttpSession session = new MockHttpSession();
+            String idBeforeLogin = session.getId();
+
+            MvcResult result = mockMvc.perform(post(LOGIN_URL)
+                            .session(session)
+                            .param("id", "admin")
+                            .param("password", PASSWORD)
+                            .with(csrf().asHeader()))
+                    .andExpect(status().isNoContent())
+                    .andReturn();
+
+            assertThat(result.getRequest().getSession(false).getId()).isNotEqualTo(idBeforeLogin);
+        }
+
+        @Test
+        @DisplayName("ログイン後は、同じセッションで顧客APIのGETが200")
+        void protectedApiReturns200AfterLogin() throws Exception {
+            givenAdminExists();
+
+            MvcResult login = mockMvc.perform(formLogin(LOGIN_URL).userParameter("id").user("admin").password(PASSWORD))
+                    .andExpect(status().isNoContent())
+                    .andReturn();
+            MockHttpSession session = (MockHttpSession) login.getRequest().getSession(false);
+
+            mockMvc.perform(get("/api/customers").session(session))
+                    .andExpect(status().isOk());
+        }
+    }
 
     @Nested
     @DisplayName("未ログイン")
