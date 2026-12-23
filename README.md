@@ -38,6 +38,48 @@ psql -U postgres -d crud_database -f sql/setup.sql
 
 Maven Wrapper（`mvnw` / `mvnw.cmd`）を同梱しているため、Maven の事前インストールは不要です（Java 17 のみ必要）。
 
+#### 認証機能の導入前に作成したユーザーを削除する
+
+認証機能の導入前にユーザー管理画面で登録したユーザーは、パスワードが平文のまま保存されています。平文のパスワードが DB に残るのは危険で、またこのユーザーではログインできないため、削除を推奨します。`admin`・`user` が平文で残っていると、次の初期ユーザーも作成されません。
+
+```bash
+# 対象のユーザーを確認する（BCrypt のハッシュは $2 で始まる）
+psql -h localhost -U postgres -d crud_database -c "SELECT id, name FROM login_users WHERE password NOT LIKE '\$2%';"
+
+# 確認したユーザーの ID を指定して削除する
+psql -h localhost -U postgres -d crud_database -c "DELETE FROM login_users WHERE id IN ('対象のID');"
+```
+
+#### 初期ユーザーを作成する（初回起動時）
+
+バックエンドの起動時に、ログイン用の初期ユーザーを作成します。パスワードはリポジトリに書かず、環境変数で渡します。
+
+| ID | 名前 | ロール | パスワードの環境変数 |
+|---|---|---|---|
+| `admin` | 初期管理者 | ADMIN | `INITIAL_ADMIN_PASSWORD` |
+| `user` | 初期ユーザー | USER | `INITIAL_USER_PASSWORD` |
+
+初回は、次の「起動する」のコマンドの代わりに、環境変数を付けたコマンドで起動します。
+
+```bash
+cd backend
+
+# macOS / Linux
+INITIAL_ADMIN_PASSWORD='<admin のパスワード>' INITIAL_USER_PASSWORD='<user のパスワード>' ./mvnw spring-boot:run
+
+# Windows (PowerShell)
+$env:INITIAL_ADMIN_PASSWORD = '<admin のパスワード>'; $env:INITIAL_USER_PASSWORD = '<user のパスワード>'; .\mvnw.cmd spring-boot:run
+```
+
+- パスワードはビルド時ではなく起動時に読み込まれ、BCrypt でハッシュ化して DB に保存されます。
+- 同じ ID のユーザーが既にいる場合は作成しません（パスワードも変わりません）。2回目以降の起動では環境変数は不要です。
+- 環境変数が未設定の場合、そのユーザーは作成されず、起動ログに「環境変数 INITIAL_ADMIN_PASSWORD が未設定のため、初期ユーザー「admin」を作成しませんでした」と警告が出ます。
+- このコマンドはパスワードごとシェルの履歴に残ります。Ubuntu の bash の既定設定では、先頭に空白を入れたコマンドは履歴に残りません。PowerShell では、設定した環境変数がターミナルを閉じるまで残ります。
+
+初回起動時に環境変数を設定し忘れた場合は、環境変数を設定して再起動してください。
+
+#### 起動する
+
 ```bash
 cd backend
 
@@ -85,7 +127,46 @@ npm run dev
 ### 確認
 
 - フロントエンド: `http://localhost:5173`
-- バックエンド API: `http://localhost:8080/api/customers`
+- バックエンド API: `http://localhost:8080/api/customers`（ログインが必要。未ログインでは 401 になります）
+
+### ログイン
+
+ログイン認証には ID とパスワードを使用し、認証状態はセッション Cookie で維持します。また、CSRF 対策として CSRF トークンを使用します（設計は `docs/adr/` を参照）。
+
+フロントエンドのログイン画面は未実装のため、現時点では API を curl で呼んで確認します。
+
+#### API
+
+| 操作 | リクエスト | 成功 | 失敗 |
+|---|---|---|---|
+| CSRF トークンの取得 | `GET /api/csrf` | 200（`token`, `headerName` などを含む JSON） | — |
+| ログイン | `POST /api/login`（フォーム形式で `id`, `password`。`X-CSRF-TOKEN` ヘッダーが必要） | 204 | 401（ID・パスワードの誤り）、403（CSRF トークンの誤り） |
+| ログインユーザーの取得 | `GET /api/me` | 200（`id`, `name`, `role`） | 401 |
+| ログアウト | `POST /api/logout`（`X-CSRF-TOKEN` ヘッダーが必要） | 204 | 403（CSRF トークンの誤り） |
+
+- POST・PUT・DELETE には `X-CSRF-TOKEN` ヘッダーが必要です。誤っている場合は 403 と `{"code":"CSRF_INVALID"}` が返ります。
+  - CSRF トークンの確認はログインの確認より先に行われるため、未ログインでもトークンが誤っていれば 403 です。
+- 未ログインで `/api/csrf`・`/api/login`・`/api/logout` 以外の API を呼ぶと、401 になります（POST・PUT・DELETE は CSRF トークンが正しい場合）。
+- `/api/logout` は、未ログインでも CSRF トークンが正しければ 204 を返します。
+- ログインに成功すると CSRF トークンが変わります。ログイン後は `/api/csrf` でトークンを取り直してください。
+
+#### curl での確認（macOS / Linux）
+
+`scripts/login.sh` は、CSRF トークンの取得 → ログイン → ログイン後の CSRF トークンの取得をまとめて行います。Cookie は `/tmp/scm-cookies.txt` に保存され、標準出力にはログイン後の CSRF トークンだけが出ます。
+
+```bash
+# リポジトリのルートで実行する。admin でログインし、ログイン後の CSRF トークンを TOKEN に入れる
+# user でログインする場合は LOGIN_ID=user を追加する
+TOKEN=$(LOGIN_PASSWORD='<パスワード>' scripts/login.sh)
+
+# GET は Cookie だけでよい
+curl -b /tmp/scm-cookies.txt http://localhost:8080/api/me
+
+# POST・PUT・DELETE は X-CSRF-TOKEN ヘッダーも付ける
+curl -b /tmp/scm-cookies.txt -H "X-CSRF-TOKEN: $TOKEN" -X POST -i http://localhost:8080/api/logout
+```
+
+その他の設定（ログイン ID、バックエンドの URL、Cookie の保存先）は `scripts/login.sh` の先頭のコメントを参照してください。
 
 ---
 

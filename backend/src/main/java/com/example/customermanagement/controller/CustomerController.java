@@ -13,7 +13,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import com.example.customermanagement.service.AuditLogService;
-import jakarta.servlet.http.HttpSession;
 
 import java.util.List;
 import java.util.Optional;
@@ -65,14 +64,12 @@ public class CustomerController {
      */
     @PostMapping
     public ResponseEntity<?> createCustomer(
-            @RequestBody ProcessedCustomer customer,
-            HttpSession session) {
+            @RequestBody ProcessedCustomer customer) {
         try {
             prepareStatus(customer, DEFAULT_STATUS_CODE);
             ProcessedCustomer savedCustomer = customerRepository.save(customer);
 
             auditLogService.save(
-                    session,
                     "顧客登録",
                     "processed_customers",
                     "customerId=" + savedCustomer.getId()
@@ -90,8 +87,7 @@ public class CustomerController {
     @PutMapping("/{id}")
     public ResponseEntity<?> updateCustomer(
             @PathVariable Long id,
-            @RequestBody ProcessedCustomer customer,
-            HttpSession session) {
+            @RequestBody ProcessedCustomer customer) {
         Optional<ProcessedCustomer> existingCustomer = customerRepository.findById(id);
         if (existingCustomer.isEmpty()) {
             return ResponseEntity.notFound().build();
@@ -115,7 +111,6 @@ public class CustomerController {
         ProcessedCustomer updatedCustomer = customerRepository.save(cust);
 
         auditLogService.save(
-                session,
                 "顧客更新",
                 "processed_customers",
                 "customerId=" + updatedCustomer.getId()
@@ -128,12 +123,11 @@ public class CustomerController {
      * Delete processed customer
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteCustomer(@PathVariable Long id, HttpSession session) {
+    public ResponseEntity<Void> deleteCustomer(@PathVariable Long id) {
         if (customerRepository.existsById(id)) {
             customerRepository.deleteById(id);
 
             auditLogService.save(
-                    session,
                     "顧客削除",
                     "processed_customers",
                     "customerId=" + id
