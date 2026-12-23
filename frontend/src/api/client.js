@@ -50,6 +50,33 @@ async function apiFetch(url, options = {}) {
   return response
 }
 
+/**
+ * ログインする。成功したら true、IDかパスワードが誤っていたら false を返す。
+ * 送信直前と成功後に、CSRFトークンを取得する（ADR 0002）。
+ * 成功後に取り直すのは、ログイン成功時にサーバーが古いトークンを破棄するため。
+ */
+async function login(id, password) {
+  await fetchCsrfToken()
+
+  // URLSearchParams を body にすると、フォーム形式（application/x-www-form-urlencoded）で送られる
+  const response = await fetch(`${API_BASE_URL}/login`, {
+    method: 'POST',
+    headers: { [CSRF_HEADER_NAME]: csrfToken },
+    body: new URLSearchParams({ id, password }),
+  })
+
+  if (response.status === 401) {
+    return false
+  }
+
+  if (!response.ok) {
+    throw new Error('ログインに失敗しました。時間をおいてもう一度お試しください')
+  }
+
+  await fetchCsrfToken()
+  return true
+}
+
 async function isCsrfError(response) {
   try {
     // 呼び出し側が本文を読めるように、複製を読む
@@ -61,4 +88,4 @@ async function isCsrfError(response) {
   }
 }
 
-export { fetchCsrfToken, apiFetch }
+export { fetchCsrfToken, apiFetch, login }
