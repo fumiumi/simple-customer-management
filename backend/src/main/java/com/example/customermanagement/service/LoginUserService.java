@@ -4,8 +4,10 @@ import com.example.customermanagement.model.LoginUser;
 import com.example.customermanagement.repository.LoginUserRepository;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -21,6 +23,10 @@ public class LoginUserService {
     }
 
     public LoginUser create(LoginUser user) {
+        if (user.getPassword() == null || user.getPassword().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "パスワードを入力してください");
+        }
+
         if (user.getRole() == null || user.getRole().isBlank()) {
             user.setRole("USER");
         }
