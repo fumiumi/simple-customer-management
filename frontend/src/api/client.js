@@ -1,6 +1,9 @@
 import { API_BASE_URL } from '../config'
 
 const CSRF_HEADER_NAME = 'X-CSRF-TOKEN'
+const CSRF_URL = `${API_BASE_URL}/csrf`
+const LOGIN_URL = `${API_BASE_URL}/login`
+const ME_URL = `${API_BASE_URL}/me`   // App.jsx でも使う
 
 // CSRFトークンはメモリだけに持つ（localStorageには保存しない）。ADR 0002
 let csrfToken = null
@@ -10,7 +13,7 @@ let csrfToken = null
  * 呼び出すのは、アプリの初期化時・ログインの送信直前・ログイン成功後（ADR 0002）。
  */
 async function fetchCsrfToken() {
-  const response = await fetch(`${API_BASE_URL}/csrf`)
+  const response = await fetch(CSRF_URL)
 
   if (!response.ok) {
     throw new Error('CSRFトークンの取得に失敗しました')
@@ -37,7 +40,7 @@ async function apiFetch(url, options = {}) {
   const response = await fetch(url, requestOptions)
 
   if (response.status === 403 && await isCsrfError(response)) {
-    const meResponse = await fetch(`${API_BASE_URL}/me`)
+    const meResponse = await fetch(ME_URL)
 
     if (meResponse.status === 401) {
       return meResponse
@@ -59,7 +62,7 @@ async function login(id, password) {
   await fetchCsrfToken()
 
   // URLSearchParams を body にすると、フォーム形式（application/x-www-form-urlencoded）で送られる
-  const response = await fetch(`${API_BASE_URL}/login`, {
+  const response = await fetch(LOGIN_URL, {
     method: 'POST',
     headers: { [CSRF_HEADER_NAME]: csrfToken },
     body: new URLSearchParams({ id, password }),
@@ -88,4 +91,4 @@ async function isCsrfError(response) {
   }
 }
 
-export { fetchCsrfToken, apiFetch, login }
+export { fetchCsrfToken, apiFetch, login, ME_URL }

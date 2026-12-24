@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import Box from '@mui/material/Box'
-import CircularProgress from '@mui/material/CircularProgress'
-import { API_BASE_URL } from './config'
-import { apiFetch, fetchCsrfToken } from './api/client'
+import CircularProgress from '@mui/material/CircularProgress' 
+import { apiFetch, fetchCsrfToken, ME_URL} from './api/client'
 import Layout from './components/Layout'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
@@ -40,7 +39,7 @@ function App() {
   }
 
   async function loadLoginUser() {
-    const response = await apiFetch(`${API_BASE_URL}/me`)
+    const response = await apiFetch(ME_URL)
 
     if (response.status === 401) {
       setLoginUser(null)
