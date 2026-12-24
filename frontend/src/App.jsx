@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
+import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress' 
-import { apiFetch, fetchCsrfToken, ME_URL} from './api/client'
+import { apiFetch, fetchCsrfToken, logout, ME_URL} from './api/client'
 import Layout from './components/Layout'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/DashboardPage'
@@ -18,6 +19,8 @@ function App() {
   const [authChecked, setAuthChecked] = useState(false)
   // ログイン画面に出す案内（セッション切れなど）
   const [loginMessage, setLoginMessage] = useState('')
+  // ログアウトに失敗したときのエラー。ログイン中の画面の上に出す
+  const [logoutError, setLogoutError] = useState('')
   const [selectedMenu, setSelectedMenu] = useState('dashboard')
   const [editingCustomerId, setEditingCustomerId] = useState(null)
   const [customerMessage, setCustomerMessage] = useState('')
@@ -56,8 +59,23 @@ function App() {
   // ログイン画面から、ログインの成功後に呼ばれる
   async function handleLoginSuccess() {
     setLoginMessage('')
+    setLogoutError('')
     setSelectedMenu('dashboard')
     await loadLoginUser()
+  }
+
+  async function handleLogout() {
+    setLogoutError('')
+
+    try {
+      await logout()
+      setLoginUser(null)
+      // 次にログインした人に、前の操作の完了メッセージを見せない
+      setCustomerMessage('')
+    } catch (err) {
+      // サーバーにセッションが残っている可能性があるので、ログイン画面には切り替えない
+      setLogoutError(err.message)
+    }
   }
 
   // 各画面がAPIから401を受けたときに呼ばれる。原因はセッション切れのほか、別のタブでのログアウト、
@@ -107,8 +125,14 @@ function App() {
       loginUser={loginUser}
       selectedMenu={selectedMenu}
       setSelectedMenu={setSelectedMenu}
-      onLogout={() => {}}
+      onLogout={handleLogout}
     >
+      {logoutError && (
+        <Alert severity="error" onClose={() => setLogoutError('')} sx={{ mb: 2 }}>
+          {logoutError}
+        </Alert>
+      )}
+
       {selectedMenu === 'dashboard' && (
         <DashboardPage
           loginUser={loginUser}

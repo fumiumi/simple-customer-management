@@ -3,6 +3,7 @@ import { API_BASE_URL } from '../config'
 const CSRF_HEADER_NAME = 'X-CSRF-TOKEN'
 const CSRF_URL = `${API_BASE_URL}/csrf`
 const LOGIN_URL = `${API_BASE_URL}/login`
+const LOGOUT_URL = `${API_BASE_URL}/logout`
 const ME_URL = `${API_BASE_URL}/me`   // App.jsx でも使う
 
 // CSRFトークンはメモリだけに持つ（localStorageには保存しない）。ADR 0002
@@ -80,6 +81,23 @@ async function login(id, password) {
   return true
 }
 
+/**
+ * ログアウトする。401 はすでにログアウト済みという意味なので、成功と同じに扱う。
+ */
+async function logout() {
+  const response = await apiFetch(LOGOUT_URL, {
+    method: 'POST',
+  })
+
+  if (response.status === 401) {
+    return
+  }
+
+  if (!response.ok) {
+    throw new Error('ログアウトに失敗しました。時間をおいてもう一度お試しください')
+  }
+}
+
 async function isCsrfError(response) {
   try {
     // 呼び出し側が本文を読めるように、複製を読む
@@ -91,4 +109,4 @@ async function isCsrfError(response) {
   }
 }
 
-export { fetchCsrfToken, apiFetch, login, ME_URL }
+export { fetchCsrfToken, apiFetch, login, logout, ME_URL }

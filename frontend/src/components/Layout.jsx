@@ -142,7 +142,6 @@ function Layout({
                         <Divider />
                         {/* ユーザー情報 */}
                         <Box sx={{ p: 2 }}>
-                            {/*TODO: 認証機能を実装したらログアウト状態も作る */}
                             <Typography variant="caption" color="text.secondary">
                                 ログイン中
                             </Typography>
