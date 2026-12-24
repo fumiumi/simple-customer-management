@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config'
+import { apiFetch } from '../api/client'
 import Typography from '@mui/material/Typography'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -41,9 +42,7 @@ function CustomerFormPage({ customerId, onUnauthorized, onCompleted, onCancel })
 
   async function loadStatuses() {
     try {
-      const response = await fetch(STATUS_URL, {
-        credentials: 'include',
-      })
+      const response = await apiFetch(STATUS_URL)
 
       if (response.status === 401) {
         onUnauthorized()
@@ -66,9 +65,7 @@ function CustomerFormPage({ customerId, onUnauthorized, onCompleted, onCancel })
     setError('')
 
     try {
-      const response = await fetch(`${API_URL}/${id}`, {
-        credentials: 'include',
-      })
+      const response = await apiFetch(`${API_URL}/${id}`)
 
       if (response.status === 401) {
         onUnauthorized()
@@ -115,9 +112,8 @@ function CustomerFormPage({ customerId, onUnauthorized, onCompleted, onCancel })
       const method = isEditMode ? 'PUT' : 'POST'
       const url = isEditMode ? `${API_URL}/${customerId}` : API_URL
 
-      const response = await fetch(url, {
-        method,
-        credentials: 'include',
+      const response = await apiFetch(url, {
+        method: method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       })
