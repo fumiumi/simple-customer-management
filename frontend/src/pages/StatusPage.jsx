@@ -31,20 +31,24 @@ function StatusPage({ onUnauthorized }) {
   async function loadStatuses() {
     setError('')
 
-    const response = await apiFetch(STATUS_URL)
+    try {
+      const response = await apiFetch(STATUS_URL)
 
-    if (response.status === 401) {
-      onUnauthorized()
-      return
+      if (response.status === 401) {
+        onUnauthorized()
+        return
+      }
+
+      if (!response.ok) {
+        setError('ステータス一覧の取得に失敗しました')
+        return
+      }
+
+      const data = await response.json()
+      setStatuses(data)
+    } catch (err) {
+      setError(err.message)
     }
-
-    if (response.status === 403) {
-      setError('管理者権限が必要です')
-      return
-    }
-
-    const data = await response.json()
-    setStatuses(data)
   }
 
   function resetForm() {
@@ -81,11 +85,6 @@ function StatusPage({ onUnauthorized }) {
 
       if (response.status === 401) {
         onUnauthorized()
-        return
-      }
-
-      if (response.status === 403) {
-        setError('管理者権限が必要です')
         return
       }
 
@@ -133,11 +132,6 @@ function StatusPage({ onUnauthorized }) {
 
       if (response.status === 401) {
         onUnauthorized()
-        return
-      }
-
-      if (response.status === 403) {
-        setError('管理者権限が必要です')
         return
       }
 

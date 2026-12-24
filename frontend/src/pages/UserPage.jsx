@@ -51,11 +51,6 @@ function UserPage({ onUnauthorized }) {
         return
       }
 
-      if (response.status === 403) {
-        setError('管理者権限が必要です')
-        return
-      }
-
       if (!response.ok) throw new Error('ユーザー一覧の取得に失敗しました')
 
       const data = await response.json()
@@ -127,11 +122,6 @@ function UserPage({ onUnauthorized }) {
         return
       }
 
-      if (response.status === 403) {
-        setError('管理者権限が必要です')
-        return
-      }
-
       if (!response.ok) {
         const errorBody = await response.text()
         throw new Error(errorBody || '保存に失敗しました')
@@ -179,11 +169,6 @@ function UserPage({ onUnauthorized }) {
 
       if (response.status === 401) {
         onUnauthorized()
-        return
-      }
-
-      if (response.status === 403) {
-        setError('管理者権限が必要です')
         return
       }
 
