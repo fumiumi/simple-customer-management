@@ -1,0 +1,6 @@
+services:
+  redis:
+    image: redis:8.12
+    ports:
+      - "127.0.0.1:6379:6379"
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
