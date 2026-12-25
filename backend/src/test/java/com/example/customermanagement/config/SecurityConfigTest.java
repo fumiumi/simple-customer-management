@@ -65,7 +65,7 @@ import com.example.customermanagement.service.LoginUserService;
  * ログインは本物の LoginUserDetailsService と BCrypt で照合し、リポジトリだけをモックにする。
  */
 @WebMvcTest
-@Import({SecurityConfig.class, LoginUserDetailsService.class})
+@Import({ SecurityConfig.class, LoginUserDetailsService.class })
 class SecurityConfigTest {
 
     @Autowired
@@ -170,10 +170,10 @@ class SecurityConfigTest {
             String idBeforeLogin = session.getId();
 
             MvcResult result = mockMvc.perform(post(LOGIN_URL)
-                            .session(session)
-                            .param("id", "admin")
-                            .param("password", PASSWORD)
-                            .with(csrf().asHeader()))
+                    .session(session)
+                    .param("id", "admin")
+                    .param("password", PASSWORD)
+                    .with(csrf().asHeader()))
                     .andExpect(status().isNoContent())
                     .andReturn();
 
@@ -318,7 +318,7 @@ class SecurityConfigTest {
         @DisplayName("/error は許可され、401に化けずに元のステータスを返す")
         void errorPathIsPermitted() throws Exception {
             mockMvc.perform(get("/error")
-                            .requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 404))
+                    .requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 404))
                     .andExpect(status().isNotFound());
         }
 
@@ -462,12 +462,25 @@ class SecurityConfigTest {
         }
 
         @ParameterizedTest(name = "GET {0}")
-        @ValueSource(strings = {"/api/customers", "/api/customers/page", "/api/customers/statuses", "/api/dashboard"})
+        @ValueSource(strings = { "/api/customers", "/api/customers/page", "/api/customers/statuses", "/api/dashboard" })
         @WithMockUser(roles = "USER")
         @DisplayName("USERも、顧客・顧客用のステータス一覧・ダッシュボードは閲覧できる")
         void userCanRead(String path) throws Exception {
             mockMvc.perform(get(path))
                     .andExpect(status().isOk());
+        }
+
+        @Test
+        @WithMockUser(roles = "USER")
+        @DisplayName("USERも、IDを指定して顧客を1件閲覧できる")
+        void userCanReadCustomerById() throws Exception {
+            ProcessedCustomer customer = new ProcessedCustomer();
+            customer.setName("山田 太郎");
+            given(customerRepository.findById(1L)).willReturn(Optional.of(customer));
+
+            mockMvc.perform(get("/api/customers/1"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.name").value("山田 太郎"));
         }
 
         @Test
@@ -482,10 +495,10 @@ class SecurityConfigTest {
             String customer = "{\"name\":\"山田 太郎\",\"statusCode\":\"ST01\"}";
 
             mockMvc.perform(post("/api/customers").with(csrf().asHeader())
-                            .contentType(MediaType.APPLICATION_JSON).content(customer))
+                    .contentType(MediaType.APPLICATION_JSON).content(customer))
                     .andExpect(status().isOk());
             mockMvc.perform(put("/api/customers/1").with(csrf().asHeader())
-                            .contentType(MediaType.APPLICATION_JSON).content(customer))
+                    .contentType(MediaType.APPLICATION_JSON).content(customer))
                     .andExpect(status().isOk());
             mockMvc.perform(delete("/api/customers/1").with(csrf().asHeader()))
                     .andExpect(status().isNoContent());
