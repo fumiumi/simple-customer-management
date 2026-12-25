@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config'
+import { apiFetch } from '../api/client'
 import Typography from '@mui/material/Typography'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -28,9 +29,7 @@ function AuditLogPage({ onUnauthorized }) {
   }, [])
 
   async function loadLogs() {
-    const response = await fetch(API_URL, {
-      credentials: 'include'
-    })
+    const response = await apiFetch(API_URL)
 
     if (response.status === 401) {
       onUnauthorized()

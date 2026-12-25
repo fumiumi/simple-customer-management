@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config'
+import { apiFetch } from '../api/client'
 import Typography from '@mui/material/Typography'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -43,9 +44,7 @@ function UserPage({ onUnauthorized }) {
     setError('')
 
     try {
-      const response = await fetch(USER_URL, {
-        credentials: 'include',
-      })
+      const response = await apiFetch(USER_URL)
 
       if (response.status === 401) {
         onUnauthorized()
@@ -115,9 +114,8 @@ function UserPage({ onUnauthorized }) {
       const method = editingId ? 'PUT' : 'POST'
       const url = editingId ? `${USER_URL}/${editingId}` : USER_URL
 
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method,
-        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
         },
@@ -175,9 +173,8 @@ function UserPage({ onUnauthorized }) {
     setError('')
 
     try {
-      const response = await fetch(`${USER_URL}/${id}`, {
+      const response = await apiFetch(`${USER_URL}/${id}`, {
         method: 'DELETE',
-        credentials: 'include',
       })
 
       if (response.status === 401) {

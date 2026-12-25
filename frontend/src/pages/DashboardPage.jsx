@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config'
+import { apiFetch } from '../api/client'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import Card from '@mui/material/Card'
@@ -37,9 +38,7 @@ function DashboardPage({ onUnauthorized, loginUser }) {
 
   async function loadDashboard() {
 
-    const response = await fetch(DASHBOARD_URL, {
-      credentials: 'include',
-    })
+    const response = await apiFetch(DASHBOARD_URL)
 
     if (response.status === 401) {
       onUnauthorized()

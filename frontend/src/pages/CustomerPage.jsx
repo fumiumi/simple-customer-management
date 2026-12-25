@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config'
+import { apiFetch } from '../api/client'
 import Typography from '@mui/material/Typography'
 import Alert from '@mui/material/Alert'
 import Paper from '@mui/material/Paper'
@@ -75,9 +76,7 @@ function CustomerPage({ onUnauthorized, onCreate, onEdit, message, clearMessage 
         params.append('statusCode', search.statusCode)
       }
 
-      const response = await fetch(`${API_URL}/page?${params.toString()}`, {
-        credentials: 'include',
-      })
+      const response = await apiFetch(`${API_URL}/page?${params.toString()}`)
 
       if (response.status === 401) {
         onUnauthorized()
@@ -101,9 +100,7 @@ function CustomerPage({ onUnauthorized, onCreate, onEdit, message, clearMessage 
 
   async function loadStatuses() {
     try {
-      const response = await fetch(STATUS_URL, {
-        credentials: 'include',
-      })
+      const response = await apiFetch(STATUS_URL)
 
       if (response.status === 401) {
         onUnauthorized()
@@ -126,9 +123,8 @@ function CustomerPage({ onUnauthorized, onCreate, onEdit, message, clearMessage 
     setError('')
 
     try {
-      const response = await fetch(`${API_URL}/${id}`, {
+      const response = await apiFetch(`${API_URL}/${id}`, {
         method: 'DELETE',
-        credentials: 'include',
       })
 
       if (response.status === 401) {
@@ -164,9 +160,7 @@ function CustomerPage({ onUnauthorized, onCreate, onEdit, message, clearMessage 
     params.append('sort', sort)
     params.append('direction', direction)
 
-    fetch(`${API_URL}/page?${params.toString()}`, {
-      credentials: 'include',
-    })
+    apiFetch(`${API_URL}/page?${params.toString()}`)
       .then((response) => {
         if (response.status === 401) {
           onUnauthorized()

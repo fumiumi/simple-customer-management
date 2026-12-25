@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config'
+import { apiFetch } from '../api/client'
 import Typography from '@mui/material/Typography'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -30,9 +31,7 @@ function StatusPage({ onUnauthorized }) {
   async function loadStatuses() {
     setError('')
 
-    const response = await fetch(STATUS_URL, {
-      credentials: 'include',
-    })
+    const response = await apiFetch(STATUS_URL)
 
     if (response.status === 401) {
       onUnauthorized()
@@ -73,39 +72,42 @@ function StatusPage({ onUnauthorized }) {
     const method = editingCode ? 'PUT' : 'POST'
     const url = editingCode ? `${STATUS_URL}/${editingCode}` : STATUS_URL
 
-    const response = await fetch(url, {
-      method,
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(form),
-    })
+    try {
+      const response = await apiFetch(url, {
+        method: method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      })
 
-    if (response.status === 401) {
-      onUnauthorized()
-      return
+      if (response.status === 401) {
+        onUnauthorized()
+        return
+      }
+
+      if (response.status === 403) {
+        setError('管理者権限が必要です')
+        return
+      }
+
+      if (!response.ok) {
+        setError('保存に失敗しました')
+        return
+      }
+
+      const result = await response.json()
+
+      if (editingCode) {
+        setStatuses(statuses.map((s) => (s.statusCode === editingCode ? result : s)))
+        setMessage('ステータスを更新しました')
+      } else {
+        setStatuses([...statuses, result])
+        setMessage('ステータスを登録しました')
+      }
+
+      resetForm()
+    } catch (err) {
+      setError(err.message)
     }
-
-    if (response.status === 403) {
-      setError('管理者権限が必要です')
-      return
-    }
-
-    if (!response.ok) {
-      setError('保存に失敗しました')
-      return
-    }
-
-    const result = await response.json()
-
-    if (editingCode) {
-      setStatuses(statuses.map((s) => (s.statusCode === editingCode ? result : s)))
-      setMessage('ステータスを更新しました')
-    } else {
-      setStatuses([...statuses, result])
-      setMessage('ステータスを登録しました')
-    }
-
-    resetForm()
   }
 
   function handleEdit(status) {
@@ -121,31 +123,37 @@ function StatusPage({ onUnauthorized }) {
   async function handleDelete(statusCode) {
     if (!window.confirm('このステータスを削除しますか？')) return
 
-    const response = await fetch(`${STATUS_URL}/${statusCode}`, {
-      method: 'DELETE',
-      credentials: 'include',
-    })
+    setMessage('')
+    setError('')
 
-    if (response.status === 401) {
-      onUnauthorized()
-      return
-    }
+    try {
+      const response = await apiFetch(`${STATUS_URL}/${statusCode}`, {
+        method: 'DELETE',
+      })
 
-    if (response.status === 403) {
-      setError('管理者権限が必要です')
-      return
-    }
+      if (response.status === 401) {
+        onUnauthorized()
+        return
+      }
 
-    if (!response.ok) {
-      setError('削除に失敗しました')
-      return
-    }
+      if (response.status === 403) {
+        setError('管理者権限が必要です')
+        return
+      }
 
-    setStatuses(statuses.filter((s) => s.statusCode !== statusCode))
-    setMessage('ステータスを削除しました')
+      if (!response.ok) {
+        setError('削除に失敗しました')
+        return
+      }
 
-    if (editingCode === statusCode) {
-      resetForm()
+      setStatuses(statuses.filter((s) => s.statusCode !== statusCode))
+      setMessage('ステータスを削除しました')
+
+      if (editingCode === statusCode) {
+        resetForm()
+      }
+    } catch (err) {
+      setError(err.message)
     }
   }
 
