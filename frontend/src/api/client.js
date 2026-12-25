@@ -30,6 +30,7 @@ async function fetchCsrfToken() {
  * CSRFトークンの誤り（403 CSRF_INVALID）のときは、ログイン状態を確かめて、
  * - 未ログイン（セッション切れ）なら、401 の応答を返す
  * - ログイン中なら、トークンを取り直して Error を投げる
+ * 権限不足（403 FORBIDDEN）のときは、Error を投げる。
  */
 async function apiFetch(url, options = {}) {
   const method = (options.method ?? 'GET').toUpperCase()
@@ -40,15 +41,24 @@ async function apiFetch(url, options = {}) {
 
   const response = await fetch(url, requestOptions)
 
-  if (response.status === 403 && await isCsrfError(response)) {
-    const meResponse = await fetch(ME_URL)
+  if (response.status === 403) {
+    // 呼び出し側が本文を読めるように、複製を読む。本文がJSONでなければ null にする
+    const body = await response.clone().json().catch(() => null)
 
-    if (meResponse.status === 401) {
-      return meResponse
+    if (body?.code === 'FORBIDDEN') {
+      throw new Error('管理者権限が必要です')
     }
 
-    await fetchCsrfToken()
-    throw new Error('操作を完了できませんでした。もう一度操作してください')
+    if (body?.code === 'CSRF_INVALID') {
+      const meResponse = await fetch(ME_URL)
+
+      if (meResponse.status === 401) {
+        return meResponse
+      }
+
+      await fetchCsrfToken()
+      throw new Error('操作を完了できませんでした。もう一度操作してください')
+    }
   }
 
   return response
@@ -95,17 +105,6 @@ async function logout() {
 
   if (!response.ok) {
     throw new Error('ログアウトに失敗しました。時間をおいてもう一度お試しください')
-  }
-}
-
-async function isCsrfError(response) {
-  try {
-    // 呼び出し側が本文を読めるように、複製を読む
-    const body = await response.clone().json()
-    return body.code === 'CSRF_INVALID'
-  } catch {
-    // 本文がJSONでない403（権限不足など）は、CSRFのエラーではない
-    return false
   }
 }
 
