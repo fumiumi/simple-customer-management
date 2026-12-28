@@ -1,6 +1,7 @@
 package com.example.customermanagement.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
@@ -18,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -34,6 +36,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.serializer.RedisSerializer;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
@@ -196,6 +199,29 @@ class SecurityConfigTest {
             // 以前の実装のように、LoginUser（ハッシュ値を含む）をセッションに入れていない
             for (String name : Collections.list(session.getAttributeNames())) {
                 assertThat(session.getAttribute(name)).isNotInstanceOf(LoginUser.class);
+            }
+        }
+
+        @Test
+        @DisplayName("ログイン後のセッションの中身は、すべてRedisに保存できる形（Serializable）になっている")
+        void sessionAttributesAreSerializable() throws Exception {
+            MockHttpSession session = loginAsAdmin();
+            // 実際の画面と同じく、ログイン後にCSRFトークンを取得する（トークンもセッションに入る）
+            mockMvc.perform(get("/api/csrf").session(session))
+                    .andExpect(status().isOk());
+
+            List<String> names = Collections.list(session.getAttributeNames());
+            // セッションが空のまま成功しないよう、ログイン情報とCSRFトークンが入っていることを先に確かめる
+            assertThat(names)
+                    .contains(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY)
+                    .anyMatch(name -> name.endsWith("CSRF_TOKEN"));
+
+            // Spring Session がRedisに保存するときと同じ変換を行う。Serializable でない値があると例外になる
+            RedisSerializer<Object> serializer = RedisSerializer.java();
+            for (String name : names) {
+                assertThatCode(() -> serializer.serialize(session.getAttribute(name)))
+                        .as("セッションの属性 %s", name)
+                        .doesNotThrowAnyException();
             }
         }
 
