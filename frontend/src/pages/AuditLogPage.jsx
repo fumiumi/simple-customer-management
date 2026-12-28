@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { API_BASE_URL } from '../config'
 import { apiFetch } from '../api/client'
 import Typography from '@mui/material/Typography'
+import Alert from '@mui/material/Alert'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import TableContainer from '@mui/material/TableContainer'
@@ -23,22 +24,32 @@ function formatDateTime(value) {
 
 function AuditLogPage({ onUnauthorized }) {
   const [logs, setLogs] = useState([])
+  const [error, setError] = useState('')
 
   useEffect(() => {
     loadLogs()
   }, [])
 
   async function loadLogs() {
-    const response = await apiFetch(API_URL)
+    setError('')
 
-    if (response.status === 401) {
-      onUnauthorized()
-      return
+    try {
+      const response = await apiFetch(API_URL)
+
+      if (response.status === 401) {
+        onUnauthorized()
+        return
+      }
+
+      if (!response.ok) {
+        throw new Error('監査ログの取得に失敗しました')
+      }
+
+      const data = await response.json()
+      setLogs(data)
+    } catch (err) {
+      setError(err.message)
     }
-
-    const data = await response.json()
-
-    setLogs(data)
   }
 
 
@@ -47,6 +58,9 @@ function AuditLogPage({ onUnauthorized }) {
       <Typography variant="h5" component="h1">
         監査ログ
       </Typography>
+      {error && (
+        <Alert severity="error">{error}</Alert>
+      )}
       <Paper variant="outlined" sx={{ p: 2 }}>
         <TableContainer>
           {/* NOTE: minWidthは暫定値 */}
