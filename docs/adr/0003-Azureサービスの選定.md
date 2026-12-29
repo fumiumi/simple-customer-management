@@ -14,7 +14,7 @@
 - VNet：1つ
 - サブネット：2つ
 - アプリケーション実行環境：Azure Virtual Machines 1台
-  - SKU：Standard_B2as_v2（2コアCPU、8GiBメモリ）
+  - SKU：Standard_B2as_v2（2vCPU、8GiBメモリ）
   - OS：Ubuntu24.04 LTS
   - ディスク容量：Standard SSD 32 GiB（E4）
   - シングルノードk3sを利用してNginx / Spring Boot / Redisを1台で管理する
